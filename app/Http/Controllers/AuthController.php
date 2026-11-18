@@ -86,6 +86,13 @@ class AuthController extends Controller
         );
     }
 
+    public function me(Request $request): JsonResponse
+    {
+        return Response::success('Profile retrieved successfully.', [
+            'user' => new RegistrationResource($request->user()),
+        ]);
+    }
+
 
     
 

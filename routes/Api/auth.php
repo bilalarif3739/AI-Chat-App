@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Route;
         ->middleware(PasswordResetLinkExpired::class);
 
     Route::middleware('auth.token')->group(function () {
+        Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
         Route::get('/openrouter/models', [OpenRouterController::class, 'models']);
