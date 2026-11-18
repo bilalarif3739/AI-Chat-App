@@ -197,3 +197,21 @@ git merge origin/develop
 | Errors about missing `sessions`, `cache` or `jobs` tables | `SESSION_DRIVER`, `CACHE_STORE` or `QUEUE_CONNECTION` is still set to `database` in `.env` |
 | Connection timeout | MongoDB is not running on `localhost:27017` |
 | Frontend requests blocked | `FRONTEND_URL` is missing or does not match the frontend address |
+
+## OpenRouter chat API
+
+The AI chat endpoints use the existing `AuthorizationKey` token header and the current Laravel API prefix (`/api`). Configure `DB_CONNECTION=mysql` before running migrations; the OpenRouter base URL can be overridden with `OPENROUTER_BASE_URL`.
+
+| Method | URL | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/openrouter/models` | List available models |
+| `GET` / `PUT` / `DELETE` | `/api/openrouter/key` | Check, save, or remove the signed-in user's key |
+| `GET` / `POST` | `/api/conversations` | List or create conversations |
+| `GET` | `/api/conversations/{id}/messages` | List a conversation's messages |
+| `POST` | `/api/conversations/{id}/messages` | Send a message and receive a completed response |
+| `POST` | `/api/conversations/{id}/messages/stream` | Stream a response as server-sent events |
+| `POST` | `/api/conversations/{id}/messages/{messageId}/regenerate` | Replace the latest assistant response |
+
+Save a key with `PUT /api/openrouter/key` and `{"api_key":"..."}`. Chat requests use `{"content":"...","model":"provider/model","temperature":0.7}`; temperature is optional. Conversation and message responses are returned under the standard `success`, `message`, and `data` envelope. API keys are encrypted at rest and are never returned by the API; the key endpoint only returns a masked hint.
+
+The streaming endpoint emits `delta` events with `{"content":"..."}`, followed by a `done` event containing `assistant_message`. Provider failures after streaming begins are delivered as an `error` event. Use `fetch` (rather than native `EventSource`) when the existing custom auth header is required.
