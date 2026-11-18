@@ -58,20 +58,23 @@ class AuthController extends Controller
      
     public function login(LoginRequest $request): JsonResponse
     {
-        $remember_token=null;
+        $rememberToken = null;
         $token=null;
         $user =User::where('email', $request->validated('email'))->first();
 
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             throw new InvalidCredentialsException;
         }
-        $user->update(['remember_token'=>null]);
+        $user->update(['remembertoken' => null]);
 
         if ($request->boolean('is_remember')) {
         
-        $remember_token = $this->tokenService->issueTokenFor();
-        $hash=hash('sha256',$remember_token);
-        $user->update(['last_activity'=>now()->timestamp,'remember_token'=>$hash]);
+        $rememberToken = $this->tokenService->issueTokenFor();
+        $hash = hash('sha256', $rememberToken);
+        $user->update([
+            'last_activity' => now()->timestamp,
+            'remembertoken' => $hash,
+        ]);
         }
         else{
         $token = $this->tokenService->issueTokenFor();
@@ -80,7 +83,7 @@ class AuthController extends Controller
 
          return Response::success(
            'Login successful.',[
-           'user' => new  RegistrationResource($user),  'token' => $token, 'remember_token' => $remember_token],
+           'user' => new  RegistrationResource($user),  'token' => $token, 'remembertoken' => $rememberToken],
             200,
            
         );
@@ -108,7 +111,7 @@ class AuthController extends Controller
         
         if( $token){
         $this->tokenService->revoke($token);
-        }else{ $request->user()->update(['remember_token'=>null]);}
+        }else{ $request->user()->update(['remembertoken' => null]);}
 
         return Response::success('Logged out successfully.');
     }

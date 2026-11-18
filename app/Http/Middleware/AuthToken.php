@@ -24,39 +24,34 @@ class AuthToken
     public function handle(Request $request, Closure $next): SymfonyResponse
     {
         $plainTextToken = $request->header('AuthorizationKey') ?? $request->bearerToken();
-        $plainrememberToken = $request->header('X-Remember-Token') ;
-        
-        
+        $plainRememberToken = $request->header('X-Remember-Token');
 
         $sevenDaysInSeconds = 7 * 24 * 60 * 60;
 
-        
-
-        if (empty($plainTextToken) && empty($plainrememberToken)  ) {
+        if (empty($plainTextToken) && empty($plainRememberToken)) {
             return Response::error('Missing authentication token.', 401);
         }
 
-        $token_hash = hash('sha256', $plainTextToken);
-        $remember_token_hash = hash('sha256', $plainrememberToken);
-
         /** @var UserToken|null $token */
-        $token = UserToken::with('user')->where('token_hash', $token_hash)->first();
-        
-        $remember_token = User::where('remember_token', $remember_token_hash)->first();
-         
+        $token = $plainTextToken
+            ? UserToken::with('user')->where('token_hash', hash('sha256', $plainTextToken))->first()
+            : null;
+
+        $rememberToken = $plainRememberToken
+            ? User::where('remembertoken', hash('sha256', $plainRememberToken))->first()
+            : null;
 
         // Check if last_activity exists and the difference is greater than 7 days
-        if($remember_token){
-           
-            if ($remember_token->last_activity && (now()->timestamp - $remember_token->last_activity) > $sevenDaysInSeconds) {
-                $remember_token->update([
-                    'remember_token' => null, // Clear the remember token
+        if ($rememberToken && $rememberToken->last_activity !== null) {
+            if ((now()->timestamp - (int) $rememberToken->last_activity) > $sevenDaysInSeconds) {
+                $rememberToken->update([
+                    'remembertoken' => null,
                 ]);
                 return Response::error('Authentication token has expired.', 401);
             }
         }
 
-        if (! $token && !$remember_token) {
+        if (! $token && ! $rememberToken) {
             return Response::error('Invalid authentication token.', 401);
         }
 
@@ -64,8 +59,9 @@ class AuthToken
             return Response::error('Authentication token has expired.', 401);
         }
 
-        Auth::setUser($token->user??$remember_token);
-        $request->setUserResolver(fn() => $token->user??$remember_token);
+        $user = $token?->user ?? $rememberToken;
+        Auth::setUser($user);
+        $request->setUserResolver(fn () => $user);
         $request->attributes->set('current_token', $plainTextToken);
        
 

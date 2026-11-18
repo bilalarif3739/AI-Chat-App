@@ -29,14 +29,14 @@ class User extends Authenticatable
         'user_agent',
         'role',
         'password_changed_at',
-        'remember_token',
+        'remembertoken',
         'last_activity',
         
     ];
 
     protected $hidden = [
         'password',
-        'remember_token',
+        'remembertoken',
     ];
 
    
@@ -51,6 +51,10 @@ class User extends Authenticatable
         ];
     }
 
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
 
     
 //    public function companies()
