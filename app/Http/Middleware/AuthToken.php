@@ -26,6 +26,7 @@ class AuthToken
         $plainTextToken = $request->header('AuthorizationKey') ?? $request->bearerToken();
         $plainrememberToken = $request->header('X-Remember-Token') ;
         
+        
 
         $sevenDaysInSeconds = 7 * 24 * 60 * 60;
 
@@ -40,6 +41,7 @@ class AuthToken
 
         /** @var UserToken|null $token */
         $token = UserToken::with('user')->where('token_hash', $token_hash)->first();
+        
         $remember_token = User::where('remember_token', $remember_token_hash)->first();
          
 
