@@ -2,13 +2,12 @@
 
 namespace App\Http\Resources;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class RegistrationResource extends JsonResource
 {
-
    
     public function toArray(Request $request): array
     {
@@ -17,9 +16,11 @@ class RegistrationResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'role'=>  $this->role,
-            'avatar' => $this->avatar,
-            'created_at' => now(),//$this->created_at->format('Y-m-d H:i:s'),
+            // 'profile_picture_url' => $this->profile_picture_path
+            //     ? Storage::disk('public')->url($this->profile_picture_path)
+            //     : null,
+            // 'role'=>  $this->role,
+            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
         ];
     }
 }

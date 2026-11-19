@@ -48,14 +48,9 @@ class AuthController extends Controller
     {
         $result = $this->registrationService->register($request->validated());
 
-        $message = 'Registration successful.';
-
-        if (config('auth.email_verification.enabled', false)) {
-            InvitationController::sendemail($result['user']);
-            $message = 'Registration successful. Please check your email to verify your account';
-        }
+       // $token=InvitationController::sendemail($result['user']);
         
-        return  Response::success($message, [
+        return  Response::success('Registration successful.', [
             'user' => new RegistrationResource($result['user']),
             ]
             , 201);
@@ -274,6 +269,40 @@ class AuthController extends Controller
            'user' => new  RegistrationResource($user)],
             200,
         );
+    }
+
+
+     public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'old_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'different:old_password', 
+            Password::min(8)
+             ->mixedCase()      // Requires at least one uppercase and one lowercase letter
+            ->numbers()        // Requires at least one number
+            ->symbols() ,'confirmed']       // Requires at least one special character],
+        ]);
+
+        $user = $request->user();
+
+        if (! $user || ! Hash::check($validated['old_password'], $user->password)) {
+            
+
+            return Response::error(
+           'Old password is incorrect.',
+            422,
+        );
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['new_password']),
+        ]);
+         return Response::success(
+           'Password changed successful.',[
+           'user' => new  RegistrationResource($user)],
+            200,
+        );
+       
     }
 
 

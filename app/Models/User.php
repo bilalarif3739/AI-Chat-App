@@ -15,6 +15,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
    public const STATUS_MODES = ['online', 'away', 'offline', 'dnd'];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -24,6 +25,7 @@ class User extends Authenticatable
       
         'name',
         'email',
+        // 'profile_picture_path',
         'password',
         'email_verified_at',
         'ip_address',
@@ -32,8 +34,6 @@ class User extends Authenticatable
         'password_changed_at',
         'remembertoken',
         'last_activity',
-        'avatar',
-        
     ];
 
     protected $hidden = [
@@ -76,6 +76,5 @@ class User extends Authenticatable
         
        
 //     }
-
 
 }

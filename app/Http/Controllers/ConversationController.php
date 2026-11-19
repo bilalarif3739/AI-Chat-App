@@ -76,9 +76,31 @@ class ConversationController extends Controller
             ->conversations()
             ->findOrFail($conversationId);
 
-        $conversation->delete();
+        DB::transaction(function () use ($conversation): void {
+            $conversation->messages()->delete();
+            $conversation->delete();
+        });
 
         return Response::success('Conversation deleted.');
+    }
+
+    public function clearMessages(Request $request, int $conversationId): JsonResponse
+    {
+        $conversation = $request->user()
+            ->conversations()
+            ->findOrFail($conversationId);
+
+        $deletedMessageCount = DB::transaction(function () use ($conversation): int {
+            $deletedMessageCount = $conversation->messages()->delete();
+            $conversation->update(['title' => null]);
+
+            return $deletedMessageCount;
+        });
+
+        return Response::success('Conversation history cleared.', [
+            'conversation' => $this->conversationSummary($conversation->fresh()),
+            'deleted_messages' => $deletedMessageCount,
+        ]);
     }
 
     public function sendMessage(Request $request, int $conversationId): JsonResponse
@@ -198,5 +220,21 @@ class ConversationController extends Controller
             'model_id' => $message->model_id,
             'created_at' => $message->created_at,
         ];
+    }
+
+    public function update(Request $request, Conversation $conversationId): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:50000'],
+
+        ]);
+        $conversationId->update([
+            'title' => $validated['title'],
+        ]);
+        $conversationId->refresh();
+
+        return Response::success('Conversation updated.', [
+            'conversation' => $this->conversationSummary($conversationId),
+        ], 201);
     }
 }

@@ -9,6 +9,6 @@ return [
         'baidu/ernie-5.5-flash-preview:free',
         'liquid/lfm-3-1.7b:free',
         'particle-ai/particle-1:free',
-        'recursive/flint-v1.0:free'
+        'recursive/flint-v1.0:free',
     ],
 ];

@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: [
             __DIR__.'/../routes/Api/auth.php',
+            __DIR__.'/../routes/Api/profile.php',
             __DIR__.'/../routes/Api/conversations.php',
             __DIR__.'/../routes/Api/models.php',
         ],
@@ -74,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
 
        
+
 
 
     })->create();

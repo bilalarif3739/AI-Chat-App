@@ -30,24 +30,7 @@ use Illuminate\Support\Facades\Route;
     Route::middleware('auth.token')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
-        
-        Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
-        Route::patch('/auth/profile', [AuthController::class, 'updateProfile']);
-        Route::delete('/auth/account', [AuthController::class, 'deleteAccount']);
+        Route::post('/change-password', [AuthController::class, 'changePassword']);
 
-        Route::get('/openrouter/models', [OpenRouterController::class, 'models']);
-        Route::get('/openrouter/key', [OpenRouterController::class, 'showKey']);
-        Route::put('/openrouter/key', [OpenRouterController::class, 'saveKey']);
-        Route::delete('/openrouter/key', [OpenRouterController::class, 'deleteKey']);
-
-        Route::get('/conversations', [ChatController::class, 'index']);
-        Route::post('/conversations', [ChatController::class, 'store']);
-        Route::get('/conversations/{conversation}/messages', [ChatController::class, 'messages']);
-        Route::post('/conversations/{conversation}/messages', [ChatController::class, 'send']);
-        Route::post('/conversations/{conversation}/messages/stream', [ChatController::class, 'stream']);
-        Route::post(
-            '/conversations/{conversation}/messages/{message}/regenerate',
-            [ChatController::class, 'regenerate'],
-        );
     });
 // });
