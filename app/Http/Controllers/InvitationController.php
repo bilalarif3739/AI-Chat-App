@@ -28,7 +28,7 @@ class InvitationController extends Controller
 
         $token = EmailService::create($user, 0);
 
-        //EmailJob::dispatch($email, $token);
+        EmailJob::dispatch($email, $token);
 
         return $token;
 

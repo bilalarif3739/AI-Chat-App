@@ -18,6 +18,7 @@ class RegistrationResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role'=>  $this->role,
+            'avatar' => $this->avatar,
             'created_at' => now(),//$this->created_at->format('Y-m-d H:i:s'),
         ];
     }

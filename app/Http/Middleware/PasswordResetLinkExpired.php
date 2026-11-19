@@ -20,18 +20,18 @@ class PasswordResetLinkExpired
 
 
         if (empty($plainTextToken)) {
-            return Response::error('Missing Passwword Reset token of this link.', 403);
+            return Response::error('Missing password reset token for this link.', 403);
         }
 
        
        $passtoken = PasswordReset::where('token', $plainTextToken)->first();
         
         if (! $passtoken) {
-            return Response::error('Invalid Passwword Reset token of this link.', 403);
+            return Response::error('Invalid password reset token for this link.', 403);
         }
 
         if ($passtoken->isExpired()) {
-            return Response::error('The Passwword Reset token of this link has been expired.', 403);
+            return Response::error('The password reset token for this link has expired.', 403);
         }
         
 

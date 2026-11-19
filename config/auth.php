@@ -4,6 +4,10 @@ use App\Models\User;
 
 return [
 
+    'email_verification' => [
+        'enabled' => env('EMAIL_VERIFICATION_ENABLED', false),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

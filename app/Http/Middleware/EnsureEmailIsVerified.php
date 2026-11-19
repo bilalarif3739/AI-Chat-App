@@ -17,6 +17,10 @@ class EnsureEmailIsVerified
      */
     public function handle(Request $request, Closure $next): SymfonyResponse
     {   
+        if (! config('auth.email_verification.enabled', false)) {
+            return $next($request);
+        }
+
          $user = $request->user();
 
         if (! $user && $request->has('email')) {

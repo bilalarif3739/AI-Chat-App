@@ -33,7 +33,7 @@ class RegistrationService
         return User::create([
             'name' => $data['name'],
             'email' => $data['email'],
-            'email_verified_at' => null,
+            'email_verified_at' => config('auth.email_verification.enabled', false) ? null : now(),
             'password' => $data['password'],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),

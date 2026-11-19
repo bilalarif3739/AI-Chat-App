@@ -35,6 +35,8 @@ class EmailService
         $token = bin2hex(random_bytes(32));
 
         $expires = now()->addMinutes(5);
+
+        PasswordReset::where('user_id', $user->id)->delete();
    
          PasswordReset::create([
             'user_id' => $user->id,

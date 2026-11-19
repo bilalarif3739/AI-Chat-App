@@ -1,80 +1,13 @@
 {
   "info": {
-    "_postman_id": "6f3fbb10-8f37-4f4a-ae85-b921dcb45317",
-    "name": "OpenRouter AI Chat API",
-    "description": "Postman requests for all registered auth and AI chat API routes. Run Register then Login to create an account and save its auth token. Get Models selects a model if model is blank, and Create Conversation saves its ID. Set openrouter_api_key before chat requests. Email verification requires a manually supplied verification_token because registration does not return one.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "_postman_id": "3ff6daa9-aa72-4376-9a4b-e013c1d22515",
+    "name": "AI Chat App",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59235610"
   },
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://127.0.0.1:8000",
-      "type": "string"
-    },
-    {
-      "key": "email",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "register_name",
-      "value": "Postman Tester",
-      "type": "string"
-    },
-    {
-      "key": "register_email",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "password",
-      "value": "PostmanPass123!",
-      "type": "secret"
-    },
-    {
-      "key": "new_password",
-      "value": "PostmanNewPass123!",
-      "type": "secret"
-    },
-    {
-      "key": "verification_token",
-      "value": "",
-      "type": "secret"
-    },
-    {
-      "key": "password_reset_token",
-      "value": "",
-      "type": "secret"
-    },
-    {
-      "key": "token",
-      "value": "",
-      "type": "secret"
-    },
-    {
-      "key": "openrouter_api_key",
-      "value": "",
-      "type": "secret"
-    },
-    {
-      "key": "model",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "conversation_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "message_id",
-      "value": "",
-      "type": "string"
-    }
-  ],
   "item": [
     {
-      "name": "1. Authentication",
+      "name": "Auth",
       "item": [
         {
           "name": "Register",
@@ -82,130 +15,304 @@
             "method": "POST",
             "header": [
               {
-                "key": "Accept",
+                "key": "Content-Type",
                 "value": "application/json"
               },
               {
-                "key": "Content-Type",
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"{{register_name}}\",\n  \"email\": \"{{register_email}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}",
+              "raw": "{\n  \"name\": \"test New\",\n  \"email\": \"test@mailinator.com\",\n  \"company\": \"new pvt ltd\",\n  \"password\": \"As@12345\",\n  \"password_confirmation\": \"As@12345\"\n  \n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Creates a new account. The pre-request script generates a unique example.com email; the test saves the registered email for Login."
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "Login",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('register_email', 'postman+' + Date.now() + '@example.com');"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Registration returns HTTP 201', function () { pm.response.to.have.status(201); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Registration returns the new user', function () { pm.expect(body.data.user).to.be.an('object'); });",
-                  "pm.collectionVariables.set('email', body.data.user.email || pm.collectionVariables.get('register_email'));"
+                  "const jsonData = pm.response.json();\nconst token = jsonData.data.token;\npm.collectionVariables.set(\"auth-token\", token);\nconst remembertoken = jsonData.data.remembertoken;\nif (remembertoken) pm.collectionVariables.set(\"remember-token\", remembertoken);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Login",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
-                "key": "Accept",
+                "key": "Content-Type",
                 "value": "application/json"
               },
               {
-                "key": "Content-Type",
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"is_remember\": false\n}",
+              "raw": "{\n  \"email\": \"test@mailinator.com\",\n  \"password\": \"As@12345\",\n  \"is_remember\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{base_url}}/api/auth/login",
-            "description": "Logs in using the existing auth implementation and stores data.token in the collection variable."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Login returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Login response indicates success', function () { pm.expect(body.success).to.eql(true); });",
-                  "if (body.data && body.data.token) { pm.collectionVariables.set('token', body.data.token); }"
-                ]
-              }
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             }
-          ]
+          },
+          "response": []
         },
         {
-          "name": "Verify Email (Manual Token)",
+          "name": "logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth-token}}"
+              },
+              {
+                "key": "X-Remember-Token",
+                "value": "{{remember-token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify account",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
           "request": {
             "method": "GET",
             "header": [
               {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "",
+                "value": ""
               }
             ],
-            "url": "{{base_url}}/api/auth/verify/{{verification_token}}",
-            "description": "Requires a valid verification token. Registration currently does not return or send this token, so set it manually when available; the request is skipped when blank."
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('verification_token')) { pm.execution.skipRequest(); }"
-                ]
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             },
+            "url": {
+              "raw": "{{base_url}}/api/auth/verify/{{account-verify-token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verify",
+                "{{account-verify-token}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "forget password link",
+          "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Email verification returns HTTP 200', function () { pm.response.to.have.status(200); });"
+                  "const jsonData = pm.response.json();\r\nconst token = jsonData.data[\"reset-pass-token\"];\r\npm.collectionVariables.set(\"reset-pass-token\", token);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Request Password Reset",
+          ],
           "request": {
             "method": "POST",
             "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"test@mailinator.com\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/forgetpassword",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "forgetpassword"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "reset password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "",
+                "value": ""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \r\n  \"password\": \"As@12345\",\r\n  \"password_confirmation\": \"As@12345\"\r\n  \r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/forgetpassword/{{reset-pass-token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "forgetpassword",
+                "{{reset-pass-token}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
               {
                 "key": "Accept",
                 "value": "application/json"
@@ -217,35 +324,84 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "raw": "{\n  \"current_password\": \"As@12345\",\n  \"password\": \"NewPass@123\",\n  \"password_confirmation\": \"NewPass@123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{base_url}}/api/forgetpassword",
-            "description": "Requests a reset link. This endpoint currently includes reset-pass-token in its response, which the test script stores for the next request."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Password reset request returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "if (body.data && body.data['reset-pass-token']) { pm.collectionVariables.set('password_reset_token', body.data['reset-pass-token']); }"
-                ]
-              }
+            "url": {
+              "raw": "{{base_url}}/api/auth/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "change-password"
+              ]
             }
-          ]
+          },
+          "response": []
         },
         {
-          "name": "Reset Password",
+          "name": "Update profile",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Updated Name",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "updated@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
               {
                 "key": "Accept",
                 "value": "application/json"
@@ -257,101 +413,52 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"password\": \"{{new_password}}\",\n  \"password_confirmation\": \"{{new_password}}\"\n}",
+              "raw": "{\n  \"password\": \"As@12345\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "url": "{{base_url}}/api/forgetpassword/{{password_reset_token}}",
-            "description": "Uses the token saved by Request Password Reset. On success, updates the password collection variable."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Password reset returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.collectionVariables.set('password', pm.collectionVariables.get('new_password'));"
-                ]
-              }
+            "url": {
+              "raw": "{{base_url}}/api/auth/account",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "account"
+              ]
             }
-          ]
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "2. OpenRouter",
+      "name": "Conversations",
       "item": [
         {
-          "name": "List Models",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/openrouter/models",
-            "description": "Fetches available OpenRouter models. If model is blank, the test script selects the first model ID for later requests."
-          },
+          "name": "New Chat",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Models request returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Models are returned in data.models', function () { pm.expect(body.data.models).to.be.an('array'); });",
-                  "if (!pm.collectionVariables.get('model') && body.data && body.data.models && body.data.models.length > 0) { pm.collectionVariables.set('model', body.data.models[0].id); }"
+                  "pm.collectionVariables.set(\"conversation_id\", pm.response.json().data.conversation.id);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Get API Key Status",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
-                "key": "Accept",
-                "value": "application/json"
+                "key": "Authorization",
+                "value": "Bearer {{auth-token}}"
               },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/openrouter/key"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Key status returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Only key status and hint are returned', function () { pm.expect(body.data).to.have.property('configured'); pm.expect(body.data).to.have.property('key_hint'); pm.expect(body.data).to.not.have.property('api_key'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Save API Key",
-          "request": {
-            "method": "PUT",
-            "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
@@ -361,8 +468,394 @@
                 "value": "application/json"
               },
               {
+                "key": "Authorization",
+                "value": "",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/conversations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Recent Conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
                 "key": "AuthorizationKey",
-                "value": "{{token}}"
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/conversations?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Conversation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Conversation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "New Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth-token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"content\": \"Hello, how are you?\",\r\n  \"model\": \"recursive/flint-v1.0:free\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stream Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello, how are you?\",\n  \"model\": \"recursive/flint-v1.0:free\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}/messages/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}",
+                "messages",
+                "stream"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate Assistant Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"recursive/flint-v1.0:free\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/conversations/{{conversation_id}}/messages/{{message_id}}/regenerate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversation_id}}",
+                "messages",
+                "{{message_id}}",
+                "regenerate"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Models",
+      "item": [
+        {
+          "name": "Get Models",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/models",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "models"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "OpenRouter",
+      "item": [
+        {
+          "name": "Get OpenRouter Models",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/openrouter/models",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "openrouter",
+                "models"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get OpenRouter Key Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/openrouter/key",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "openrouter",
+                "key"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save OpenRouter Key",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "AuthorizationKey",
+                "value": "{{auth-token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
@@ -374,303 +867,83 @@
                 }
               }
             },
-            "url": "{{base_url}}/api/openrouter/key",
-            "description": "Stores the key encrypted. Set openrouter_api_key locally; the collection contains no real key."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Save key returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Key is saved without returning the secret', function () { pm.expect(body.data.configured).to.eql(true); pm.expect(body.data).to.not.have.property('api_key'); });"
-                ]
-              }
+            "url": {
+              "raw": "{{base_url}}/api/openrouter/key",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "openrouter",
+                "key"
+              ]
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "3. Conversations and Messages",
-      "item": [
-        {
-          "name": "Create Conversation",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman test conversation\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{base_url}}/api/conversations"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Conversation is created', function () { pm.response.to.have.status(201); });",
-                  "const body = pm.response.json();",
-                  "if (body.data && body.data.id) { pm.collectionVariables.set('conversation_id', body.data.id); }"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
-          "name": "List Conversations",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/conversations"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Conversations return HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Conversation list and pagination are returned', function () { pm.expect(body.data).to.be.an('array'); pm.expect(body.pagination).to.be.an('object'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Send Message",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"content\": \"Explain what an API is in one sentence.\",\n  \"model\": \"{{model}}\",\n  \"temperature\": 0.7\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages",
-            "description": "Requires a saved OpenRouter API key and a model ID selected by List Models or entered manually."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Message returns HTTP 201', function () { pm.response.to.have.status(201); });",
-                  "const body = pm.response.json();",
-                  "pm.test('User and assistant messages are returned', function () { pm.expect(body.data.user_message.role).to.eql('user'); pm.expect(body.data.assistant_message.role).to.eql('assistant'); });",
-                  "if (body.data && body.data.assistant_message && body.data.assistant_message.id) { pm.collectionVariables.set('message_id', body.data.assistant_message.id); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List Conversation Messages",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Messages return HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('Messages are returned as an array', function () { pm.expect(body.data).to.be.an('array'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Regenerate Latest Assistant Message",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages/{{message_id}}/regenerate",
-            "description": "Replaces the most recent assistant response. Run Send Message first."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Regeneration returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const body = pm.response.json();",
-                  "pm.test('A regenerated assistant message is returned', function () { pm.expect(body.data.assistant_message.role).to.eql('assistant'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Stream Message (SSE)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/event-stream"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"content\": \"Give one short fact about space.\",\n  \"model\": \"{{model}}\",\n  \"temperature\": 0.7\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages/stream",
-            "description": "Postman displays the raw SSE response. Expected events are delta, followed by done; provider errors are sent as error events."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Stream returns HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Response content type is SSE', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/event-stream'); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "4. Cleanup",
-      "item": [
-        {
-          "name": "Delete OpenRouter API Key",
+          "name": "Delete OpenRouter Key",
           "request": {
             "method": "DELETE",
             "header": [
               {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
                 "key": "AuthorizationKey",
-                "value": "{{token}}"
-              }
-            ],
-            "url": "{{base_url}}/api/openrouter/key"
-          }
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "header": [
+                "value": "{{auth-token}}"
+              },
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "AuthorizationKey",
-                "value": "{{token}}"
               }
             ],
-            "url": "{{base_url}}/api/auth/logout"
-          }
+            "url": {
+              "raw": "{{base_url}}/api/openrouter/key",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "openrouter",
+                "key"
+              ]
+            }
+          },
+          "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    },
+    {
+      "key": "account-verify-token",
+      "value": ""
+    },
+    {
+      "key": "auth-token",
+      "value": ""
+    },
+    {
+      "key": "remember-token",
+      "value": ""
+    },
+    {
+      "key": "conversation_id",
+      "value": ""
+    },
+    {
+      "key": "message_id",
+      "value": ""
+    },
+    {
+      "key": "reset-pass-token",
+      "value": ""
+    },
+    {
+      "key": "openrouter_api_key",
+      "value": ""
     }
   ]
 }

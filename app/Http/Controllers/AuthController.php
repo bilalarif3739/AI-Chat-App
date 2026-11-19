@@ -15,11 +15,13 @@ use App\Models\EmailInvitation;
 use App\Models\PasswordReset;
 use App\Models\User;
 use App\Models\UserRoles;
+use App\Services\PasswordService;
 use App\Services\RegistrationService;
 use App\Services\TokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Rule;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Response;
@@ -32,12 +34,13 @@ class AuthController extends Controller
     public function __construct(
         private  RegistrationService $registrationService,
         private  TokenService $tokenService,
+        private  PasswordService $passwordService,
     ) {
     }
 
    
 
-    
+     
     //  * * POST /api/register
      
 
@@ -45,11 +48,15 @@ class AuthController extends Controller
     {
         $result = $this->registrationService->register($request->validated());
 
-       // $token=InvitationController::sendemail($result['user']);
+        $message = 'Registration successful.';
+
+        if (config('auth.email_verification.enabled', false)) {
+            InvitationController::sendemail($result['user']);
+            $message = 'Registration successful. Please check your email to verify your account';
+        }
         
-        return  Response::success('Registration successful. Plz check your email to verify your account', [
+        return  Response::success($message, [
             'user' => new RegistrationResource($result['user']),
-            //'account-verify-token'=>$token
             ]
             , 201);
     }
@@ -65,7 +72,7 @@ class AuthController extends Controller
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             throw new InvalidCredentialsException;
         }
-        $user->update(['remembertoken' => null]);
+        $user->update(['remember_token' => null]);
 
         if ($request->boolean('is_remember')) {
         
@@ -116,6 +123,121 @@ class AuthController extends Controller
         return Response::success('Logged out successfully.');
     }
 
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
+        ], [
+            'password.min' => 'The password must be at least 8 characters long.',
+            'password.confirmed' => 'The password and confirm password field does not match.',
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return Response::error('The current password is incorrect.', 422);
+        }
+
+        $this->passwordService->change($user, $validated['password']);
+
+        return Response::success('Password changed successfully.');
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'regex:/^[\pL\s]+$/u'],
+            'email' => [
+                'sometimes',
+                'required',
+                'email:rfc,dns',
+                'regex:/^\S+$/u',
+                Rule::unique('users', 'email')->ignore($request->user()->getKey()),
+            ],
+            'avatar' => ['sometimes', 'nullable', 'image', 'max:2048'],
+        ], [
+            'name.regex' => 'The name field may only contain letters and spaces.',
+            'email.regex' => 'The email address cannot contain any white spaces.',
+        ]);
+
+        $user = $request->user();
+        $oldAvatar = $user->avatar;
+
+        if (array_key_exists('avatar', $validated)) {
+            if ($validated['avatar'] === null) {
+                $user->avatar = null;
+            } else {
+                $disk = config('profile.avatar.disk', 'public');
+                $directory = config('profile.avatar.directory', 'avatars');
+                $path = $validated['avatar']->store($directory, $disk);
+                $user->avatar = Storage::disk($disk)->url($path);
+            }
+        }
+
+        if (array_key_exists('name', $validated)) {
+            $user->name = preg_replace('/\s+/', ' ', trim($validated['name']));
+        }
+
+        if (array_key_exists('email', $validated)) {
+            $user->email = $validated['email'];
+        }
+
+        $user->save();
+
+        if (
+            $oldAvatar
+            && $oldAvatar !== $user->avatar
+            && str_starts_with($oldAvatar, (string) Storage::disk(config('profile.avatar.disk', 'public'))->url(''))
+        ) {
+            $relativePath = ltrim(substr($oldAvatar, strlen(Storage::disk(config('profile.avatar.disk', 'public'))->url(''))), '/');
+            Storage::disk(config('profile.avatar.disk', 'public'))->delete($relativePath);
+        }
+
+        return Response::success('Profile updated successfully.', [
+            'user' => new RegistrationResource($user->fresh()),
+        ]);
+    }
+
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($validated['password'], $user->password)) {
+            return Response::error('The password is incorrect.', 422);
+        }
+
+        $token = $request->attributes->get('current_token');
+        if ($token) {
+            $this->tokenService->revoke($token);
+        }
+
+        if ($user->avatar) {
+            $disk = config('profile.avatar.disk', 'public');
+            $diskUrl = rtrim((string) Storage::disk($disk)->url(''), '/');
+            if (str_starts_with($user->avatar, $diskUrl)) {
+                $relativePath = ltrim(substr($user->avatar, strlen($diskUrl)), '/');
+                Storage::disk($disk)->delete($relativePath);
+            }
+        }
+
+        $user->delete();
+
+        return Response::success('Account deleted successfully.');
+    }
+
     
 
 
@@ -144,7 +266,7 @@ class AuthController extends Controller
             'password' => Hash::make($validatedData['password'])
         ]);
 
-        $passtoken->update(['expires_at' => now() ]);
+        $passtoken->delete();
 
 
          return Response::success(

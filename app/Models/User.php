@@ -32,6 +32,7 @@ class User extends Authenticatable
         'password_changed_at',
         'remembertoken',
         'last_activity',
+        'avatar',
         
     ];
 

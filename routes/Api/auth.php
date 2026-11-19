@@ -9,12 +9,12 @@ use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\PasswordResetLinkExpired;
 use Illuminate\Support\Facades\Route;
 
-// Route::prefix('v1')->group(function () {
+ //Route::prefix('v1')->group(function () {
 
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 
     Route::post('/auth/login', [AuthController::class, 'login'])
-        ->middleware([ 'throttle:10,1']);
+        ->middleware([ 'throttle:10,1', EnsureEmailIsVerified::class]);
 
     Route::get('/auth/verify/{token}', [InvitationController::class, 'accountverify'])
         ->middleware(EmailLinkExpired::class)
@@ -30,6 +30,10 @@ use Illuminate\Support\Facades\Route;
     Route::middleware('auth.token')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+        
+        Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+        Route::patch('/auth/profile', [AuthController::class, 'updateProfile']);
+        Route::delete('/auth/account', [AuthController::class, 'deleteAccount']);
 
         Route::get('/openrouter/models', [OpenRouterController::class, 'models']);
         Route::get('/openrouter/key', [OpenRouterController::class, 'showKey']);
