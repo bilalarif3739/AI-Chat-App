@@ -24,7 +24,7 @@ class User extends Authenticatable
       
         'name',
         'email',
-        'profile_picture_path',
+        // 'profile_picture_path',
         'password',
         'email_verified_at',
         'ip_address',
@@ -33,7 +33,6 @@ class User extends Authenticatable
         'password_changed_at',
         'remembertoken',
         'last_activity',
-        
     ];
 
     protected $hidden = [

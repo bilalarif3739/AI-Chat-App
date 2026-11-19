@@ -47,7 +47,7 @@ class AuthController extends Controller
 
        // $token=InvitationController::sendemail($result['user']);
         
-        return  Response::success('Registration successful. Plz check your email to verify your account', [
+        return  Response::success('Registration successful.', [
             'user' => new RegistrationResource($result['user']),
             //'account-verify-token'=>$token
             ]

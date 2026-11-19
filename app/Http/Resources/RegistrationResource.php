@@ -16,10 +16,10 @@ class RegistrationResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'profile_picture_url' => $this->profile_picture_path
-                ? Storage::disk('public')->url($this->profile_picture_path)
-                : null,
-            'role'=>  $this->role,
+            // 'profile_picture_url' => $this->profile_picture_path
+            //     ? Storage::disk('public')->url($this->profile_picture_path)
+            //     : null,
+            // 'role'=>  $this->role,
             'created_at' => $this->created_at->format('Y-m-d H:i:s'),
         ];
     }
