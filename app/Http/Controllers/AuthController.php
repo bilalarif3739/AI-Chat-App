@@ -155,6 +155,40 @@ class AuthController extends Controller
     }
 
 
+     public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'old_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'different:old_password', 
+            Password::min(8)
+             ->mixedCase()      // Requires at least one uppercase and one lowercase letter
+            ->numbers()        // Requires at least one number
+            ->symbols() ,'confirmed']       // Requires at least one special character],
+        ]);
+
+        $user = $request->user();
+
+        if (! $user || ! Hash::check($validated['old_password'], $user->password)) {
+            
+
+            return Response::error(
+           'Old password is incorrect.',
+            422,
+        );
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['new_password']),
+        ]);
+         return Response::success(
+           'Password changed successful.',[
+           'user' => new  RegistrationResource($user)],
+            200,
+        );
+       
+    }
+
+
    
 
 }

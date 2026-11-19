@@ -57,7 +57,7 @@ class ForgetPasswordNotification extends Notification
         // $url = url('api/verify-email'). '?' . $queryParams;
           $url =  config('app.url') .$this->url.$this->token ;
             // verification notification only
-          $url = config('app.frontend_url') . '/forgetpassword' . $this->token;
+          $url = config('app.frontend_url') . '/reset-password/' . $this->token;
         
         return (new MailMessage)
             ->from('chatapp@example.com', 'Whistleit')

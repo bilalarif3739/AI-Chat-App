@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\AuthToken;
+use App\Models\ChatMessage;
 use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -39,6 +40,7 @@ class ConversationApiTest extends TestCase
             $table->foreignId('user_id');
             $table->string('title')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::connection('sqlite')->create('chat_messages', function (Blueprint $table): void {
@@ -48,6 +50,7 @@ class ConversationApiTest extends TestCase
             $table->longText('content');
             $table->string('model_id')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
@@ -82,8 +85,14 @@ class ConversationApiTest extends TestCase
         $this->deleteJson("/api/conversations/{$conversationId}")
             ->assertOk();
 
+        $this->assertDatabaseHas('conversations', ['id' => $conversationId]);
+        $this->assertNotNull(Conversation::withTrashed()->findOrFail($conversationId)->deleted_at);
+        $this->assertDatabaseCount('chat_messages', 1);
+        $this->assertNotNull(ChatMessage::withTrashed()->firstOrFail()->deleted_at);
+        $this->assertSame(0, ChatMessage::query()->count());
         $this->getJson('/api/conversations')
             ->assertJsonCount(0, 'data.conversations');
+        $this->getJson("/api/conversations/{$conversationId}")->assertNotFound();
     }
 
     public function test_user_cannot_retrieve_or_delete_another_users_conversation(): void
@@ -97,6 +106,41 @@ class ConversationApiTest extends TestCase
 
         $this->getJson("/api/conversations/{$conversation->id}")->assertNotFound();
         $this->deleteJson("/api/conversations/{$conversation->id}")->assertNotFound();
+        $this->deleteJson("/api/conversations/{$conversation->id}/messages")->assertNotFound();
+    }
+
+    public function test_user_can_clear_messages_and_keep_the_conversation(): void
+    {
+        $user = $this->createUser('owner@example.com');
+        $conversation = $user->conversations()->create(['title' => 'Old chat']);
+        $conversation->messages()->create([
+            'role' => 'user',
+            'content' => 'Old question',
+            'model_id' => 'provider/model:free',
+        ]);
+        $conversation->messages()->create([
+            'role' => 'assistant',
+            'content' => 'Old answer',
+            'model_id' => 'provider/model:free',
+        ]);
+
+        $this->withoutMiddleware(AuthToken::class);
+        $this->actingAs($user);
+
+        $this->deleteJson("/api/conversations/{$conversation->id}/messages")
+            ->assertOk()
+            ->assertJsonPath('data.deleted_messages', 2)
+            ->assertJsonPath('data.conversation.id', $conversation->id)
+            ->assertJsonPath('data.conversation.title', null);
+
+        $this->assertDatabaseHas('conversations', ['id' => $conversation->id]);
+        $this->assertDatabaseCount('chat_messages', 2);
+        $this->assertSame(0, ChatMessage::query()->count());
+        $this->assertSame(2, ChatMessage::withTrashed()->whereNotNull('deleted_at')->count());
+
+        $this->getJson("/api/conversations/{$conversation->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'data.conversation.messages');
     }
 
     public function test_user_can_send_a_message_and_receive_a_saved_ai_response(): void

@@ -30,7 +30,7 @@ class OpenRouterModelController extends Controller
         if ($models === null) {
             try {
                 $response = Http::acceptJson()
-                    ->timeout(15)
+                    ->timeout(60)
                     ->get(rtrim(config('openrouter.base_url'), '/').'/models');
             } catch (ConnectionException $exception) {
                 report($exception);
