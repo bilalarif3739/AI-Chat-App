@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\RegistrationResource;
+use App\Http\Resources\ProfileResource;
+use App\Models\UserToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +18,7 @@ class ProfileController extends Controller
     public function show(Request $request): JsonResponse
     {
         return Response::success('Profile retrieved successfully.', [
-            'user' => new RegistrationResource($request->user()),
+            'user' => new ProfileResource($request->user()),
         ]);
     }
 
@@ -48,7 +51,7 @@ class ProfileController extends Controller
         $user->fill($validated)->save();
 
         return Response::success('Profile updated successfully.', [
-            'user' => new RegistrationResource($user->fresh()),
+            'user' => new ProfileResource($user->fresh()),
         ]);
     }
 
@@ -79,7 +82,7 @@ class ProfileController extends Controller
         }
 
         return Response::success('Profile picture updated successfully.', [
-            'user' => new RegistrationResource($user->fresh()),
+            'user' => new ProfileResource($user->fresh()),
         ]);
     }
 
@@ -99,7 +102,47 @@ class ProfileController extends Controller
         $user->save();
 
         return Response::success('Profile picture removed successfully.', [
-            'user' => new RegistrationResource($user->fresh()),
+            'user' => new ProfileResource($user->fresh()),
         ]);
+    }
+
+    public function destroyAccount(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return Response::error('Current password is incorrect.', 422);
+        }
+
+        $picturePath = $user->profile_picture_path;
+
+        if ($picturePath && Storage::disk('public')->exists($picturePath)
+            && ! Storage::disk('public')->delete($picturePath)) {
+            Log::error('Unable to remove profile picture during account deletion.', [
+                'user_id' => $user->id,
+            ]);
+
+            return Response::error('Unable to delete the account right now.', 500);
+        }
+
+        DB::transaction(function () use ($user): void {
+            $user->conversations()->with('messages')->get()->each(function ($conversation): void {
+                $conversation->messages()->delete();
+                $conversation->delete();
+            });
+
+            UserToken::where('user_id', $user->id)->delete();
+            $user->forceFill([
+                'remembertoken' => null,
+                'profile_picture_path' => null,
+            ])->save();
+            $user->delete();
+        });
+
+        return Response::success('Account deleted successfully.');
     }
 }

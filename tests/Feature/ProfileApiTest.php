@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\AuthToken;
+use App\Models\ChatMessage;
+use App\Models\Conversation;
 use App\Models\User;
+use App\Models\UserToken;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
@@ -32,6 +35,33 @@ class ProfileApiTest extends TestCase
             $table->string('role');
             $table->string('remembertoken')->nullable();
             $table->unsignedBigInteger('last_activity')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::connection('sqlite')->create('conversations', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id');
+            $table->string('title')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::connection('sqlite')->create('chat_messages', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('conversation_id');
+            $table->string('role', 20);
+            $table->longText('content');
+            $table->string('model_id')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::connection('sqlite')->create('user_tokens', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id');
+            $table->string('token_hash', 100)->unique();
+            $table->timestamp('expires_at')->nullable();
             $table->timestamps();
         });
     }
@@ -115,6 +145,60 @@ class ProfileApiTest extends TestCase
 
         $this->assertNull($user->fresh()->profile_picture_path);
         Storage::disk('public')->assertMissing($secondPath);
+    }
+
+    public function test_user_can_soft_delete_account_and_revoke_authentication(): void
+    {
+        Storage::fake('public');
+        $user = $this->createUser('owner@example.com');
+        $picturePath = 'profile-pictures/avatar.png';
+        Storage::disk('public')->put($picturePath, 'image-data');
+        $user->profile_picture_path = $picturePath;
+        $user->save();
+
+        $conversation = $user->conversations()->create(['title' => 'Keep these rows']);
+        $conversation->messages()->create([
+            'role' => 'user',
+            'content' => 'Keep this row',
+            'model_id' => 'provider/model:free',
+        ]);
+
+        $plainToken = 'test-profile-delete-token';
+        UserToken::query()->create([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', $plainToken),
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->withToken($plainToken)
+            ->deleteJson('/api/profile', [
+                'current_password' => 'password',
+            ])
+            ->assertOk();
+
+        $this->assertNotNull(User::withTrashed()->findOrFail($user->id)->deleted_at);
+        $this->assertNotNull(Conversation::withTrashed()->findOrFail($conversation->id)->deleted_at);
+        $this->assertSame(
+            1,
+            ChatMessage::withTrashed()->where('conversation_id', $conversation->id)->whereNotNull('deleted_at')->count()
+        );
+        $this->assertSame(0, UserToken::query()->where('user_id', $user->id)->count());
+        Storage::disk('public')->assertMissing($picturePath);
+
+        $this->getJson('/api/profile')->assertUnauthorized();
+    }
+
+    public function test_account_deletion_requires_the_correct_current_password(): void
+    {
+        $user = $this->createUser('owner@example.com');
+        $this->withoutMiddleware(AuthToken::class);
+        $this->actingAs($user);
+
+        $this->deleteJson('/api/profile', [
+            'current_password' => 'wrong-password',
+        ])->assertUnprocessable();
+
+        $this->assertNull($user->fresh()->deleted_at);
     }
 
     private function createUser(string $email): User
