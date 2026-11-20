@@ -34,7 +34,7 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'An account with this email address already exists.',
             'email.regex' => 'The email address cannot contain any white spaces.',
             'password.min' => 'The password must be at least 8 characters long.',
-            'password.confirmed'=>'he password and confirm password field does not match.',
+            'password.confirmed'=>'The password and confirm password field does not match.',
         ];
     }
 
