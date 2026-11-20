@@ -60,6 +60,11 @@ class AuthToken
         }
 
         $user = $token?->user ?? $rememberToken;
+
+        if (! $user) {
+            return Response::error('Invalid authentication token.', 401);
+        }
+
         Auth::setUser($user);
         $request->setUserResolver(fn () => $user);
         $request->attributes->set('current_token', $plainTextToken);
