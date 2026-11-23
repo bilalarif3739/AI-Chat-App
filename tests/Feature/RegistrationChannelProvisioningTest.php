@@ -27,9 +27,9 @@ class RegistrationChannelProvisioningTest extends TestCase
     {
         $result = app(RegistrationService::class)->register([
             'name' => 'New Owner',
-            'email' => 'new-owner-'.uniqid().'@example.com',
+            'email' => 'new-owner-' . uniqid() . '@example.com',
             'password' => 'Password123!',
-            'company' => 'New Company '.uniqid(),
+            'company' => 'New Company ' . uniqid(),
         ]);
 
         $user = $result['user'];
@@ -54,7 +54,7 @@ class RegistrationChannelProvisioningTest extends TestCase
     public function test_invitation_registration_uses_inviter_as_added_by(): void
     {
         [$company, $team, $inviter] = $this->createInvitedCompany();
-        $token = 'registration-'.uniqid();
+        $token = 'registration-' . uniqid();
         EmailInvitation::create([
             'user_id' => (string) $inviter->getKey(),
             'company_id' => (string) $company->getKey(),
@@ -65,7 +65,7 @@ class RegistrationChannelProvisioningTest extends TestCase
 
         $result = app(RegistrationService::class)->register([
             'name' => 'Invited User',
-            'email' => 'invited-'.uniqid().'@example.com',
+            'email' => 'invited-' . uniqid() . '@example.com',
             'password' => 'Password123!',
         ], $token);
 
@@ -84,10 +84,10 @@ class RegistrationChannelProvisioningTest extends TestCase
         [$company, $team, $inviter] = $this->createInvitedCompany();
         $user = User::create([
             'name' => 'Existing User',
-            'email' => 'existing-'.uniqid().'@example.com',
+            'email' => 'existing-' . uniqid() . '@example.com',
             'password' => 'Password123!',
         ]);
-        $token = 'login-'.uniqid();
+        $token = 'login-' . uniqid();
         EmailInvitation::create([
             'user_id' => (string) $inviter->getKey(),
             'company_id' => (string) $company->getKey(),
@@ -118,11 +118,11 @@ class RegistrationChannelProvisioningTest extends TestCase
     {
         $inviter = User::create([
             'name' => 'Inviter',
-            'email' => 'inviter-'.uniqid().'@example.com',
+            'email' => 'inviter-' . uniqid() . '@example.com',
             'password' => 'Password123!',
         ]);
         $company = Company::create([
-            'name' => 'Invited Company '.uniqid(),
+            'name' => 'Invited Company ' . uniqid(),
             'creator_id' => (string) $inviter->getKey(),
             'user_ids' => [(string) $inviter->getKey()],
         ]);

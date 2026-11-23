@@ -15,5 +15,5 @@ Route::middleware('auth.token')->group(function () {
     Route::delete('/conversations/{conversationId}', [ConversationController::class, 'destroy'])
         ->whereNumber('conversationId');
 
-         Route::put('/conversations/{conversationId}', [ConversationController::class, 'update']);
+    Route::put('/conversations/{conversationId}', [ConversationController::class, 'update']);
 });

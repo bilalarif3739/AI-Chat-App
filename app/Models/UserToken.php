@@ -35,7 +35,7 @@ class UserToken extends Model
     /**
      * Generate a new, cryptographically random plain-text token.
      */
-    
+
     public static function generatePlainTextToken(): string
     {
         return bin2hex(random_bytes(32));
@@ -44,6 +44,6 @@ class UserToken extends Model
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();
-       
+
     }
 }

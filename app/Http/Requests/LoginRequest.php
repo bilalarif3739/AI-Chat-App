@@ -17,10 +17,10 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'email'],
             'password' => 'required',
-            'is_remember'=>'boolean',
+            'is_remember' => 'boolean',
         ];
     }
 
-    
+
 
 }

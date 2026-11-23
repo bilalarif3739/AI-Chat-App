@@ -15,15 +15,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
+        web: __DIR__ . '/../routes/web.php',
         api: [
-            __DIR__.'/../routes/Api/auth.php',
-            __DIR__.'/../routes/Api/profile.php',
-            __DIR__.'/../routes/Api/conversations.php',
-            __DIR__.'/../routes/Api/models.php',
-            __DIR__.'/../routes/Api/library_projects.php',
+            __DIR__ . '/../routes/Api/auth.php',
+            __DIR__ . '/../routes/Api/profile.php',
+            __DIR__ . '/../routes/Api/conversations.php',
+            __DIR__ . '/../routes/Api/models.php',
+            __DIR__ . '/../routes/Api/library_projects.php',
         ],
-        commands: __DIR__.'/../routes/console.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -75,7 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
 
 
-       
+
 
 
 

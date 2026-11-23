@@ -1,9 +1,6 @@
 <?php
 namespace App\Models;
-
-
 use Illuminate\Database\Eloquent\Model;
-
 
 class EmailInvitation extends Model
 {
@@ -28,9 +25,6 @@ class EmailInvitation extends Model
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();
-      
-    }
 
- 
-   
+    }
 }

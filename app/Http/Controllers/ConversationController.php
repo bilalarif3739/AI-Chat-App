@@ -26,7 +26,7 @@ class ConversationController extends Controller
 
         return Response::success('Recent conversations retrieved.', [
             'conversations' => $conversations->getCollection()
-                ->map(fn (Conversation $conversation): array => $this->conversationSummary($conversation))
+                ->map(fn(Conversation $conversation): array => $this->conversationSummary($conversation))
                 ->values(),
         ], 200, [
             'current_page' => $conversations->currentPage(),
@@ -51,14 +51,14 @@ class ConversationController extends Controller
     {
         $conversation = $request->user()
             ->conversations()
-            ->with(['messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+            ->with(['messages' => fn($query) => $query->orderBy('created_at')->orderBy('id')])
             ->findOrFail($conversationId);
 
         return Response::success('Conversation retrieved.', [
             'conversation' => [
                 ...$this->conversationSummary($conversation),
                 'messages' => $conversation->messages
-                    ->map(fn (ChatMessage $message): array => [
+                    ->map(fn(ChatMessage $message): array => [
                         'id' => $message->id,
                         'role' => $message->role,
                         'content' => $message->content,
@@ -112,19 +112,19 @@ class ConversationController extends Controller
 
         $conversation = $request->user()
             ->conversations()
-            ->with(['messages' => fn ($query) => $query->orderBy('created_at')->orderBy('id')])
+            ->with(['messages' => fn($query) => $query->orderBy('created_at')->orderBy('id')])
             ->findOrFail($conversationId);
 
         $apiKey = config('openrouter.api_key');
 
-        if (! is_string($apiKey) || $apiKey === '') {
+        if (!is_string($apiKey) || $apiKey === '') {
             Log::error('OpenRouter API key is not configured.');
 
             return Response::error('AI service is not configured.', 503);
         }
 
         $messages = $conversation->messages
-            ->map(fn (ChatMessage $message): array => [
+            ->map(fn(ChatMessage $message): array => [
                 'role' => $message->role,
                 'content' => $message->content,
             ])
@@ -138,7 +138,7 @@ class ConversationController extends Controller
             $response = Http::withToken($apiKey)
                 ->acceptJson()
                 ->timeout(60)
-                ->post(rtrim(config('openrouter.base_url'), '/').'/chat/completions', [
+                ->post(rtrim(config('openrouter.base_url'), '/') . '/chat/completions', [
                     'model' => $validated['model_id'],
                     'messages' => $messages,
                 ]);
@@ -148,7 +148,7 @@ class ConversationController extends Controller
             return Response::error('AI service is temporarily unavailable.', 503);
         }
 
-        if (! $response->successful()) {
+        if (!$response->successful()) {
             Log::warning('OpenRouter chat completion request failed.', [
                 'conversation_id' => $conversation->id,
                 'status' => $response->status(),
@@ -159,7 +159,7 @@ class ConversationController extends Controller
 
         $assistantContent = $response->json('choices.0.message.content');
 
-        if (! is_string($assistantContent) || trim($assistantContent) === '') {
+        if (!is_string($assistantContent) || trim($assistantContent) === '') {
             Log::warning('OpenRouter returned an invalid chat completion response.', [
                 'conversation_id' => $conversation->id,
             ]);
@@ -167,11 +167,7 @@ class ConversationController extends Controller
             return Response::error('AI service returned an invalid response.', 502);
         }
 
-        [$userMessage, $assistantMessage] = DB::transaction(function () use (
-            $conversation,
-            $validated,
-            $assistantContent
-        ): array {
+        [$userMessage, $assistantMessage] = DB::transaction(function () use ($conversation, $validated, $assistantContent): array {
             if ($conversation->title === null || trim($conversation->title) === '') {
                 $conversation->title = Str::of($validated['content'])->squish()->limit(80)->toString();
             }

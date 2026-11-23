@@ -51,24 +51,24 @@ class AuthToken
             }
         }
 
-        if (! $token && ! $rememberToken) {
+        if (!$token && !$rememberToken) {
             return Response::error('Invalid authentication token.', 401);
         }
 
-        if ($token && $token->isExpired() ) {
+        if ($token && $token->isExpired()) {
             return Response::error('Authentication token has expired.', 401);
         }
 
         $user = $token?->user ?? $rememberToken;
 
-        if (! $user) {
+        if (!$user) {
             return Response::error('Invalid authentication token.', 401);
         }
 
         Auth::setUser($user);
-        $request->setUserResolver(fn () => $user);
+        $request->setUserResolver(fn() => $user);
         $request->attributes->set('current_token', $plainTextToken);
-       
+
 
         return $next($request);
     }

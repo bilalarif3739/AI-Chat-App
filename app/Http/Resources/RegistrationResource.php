@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Storage;
 
 class RegistrationResource extends JsonResource
 {
-   
+
     public function toArray(Request $request): array
     {
-        
+
         return [
             'id' => $this->id,
             'name' => $this->name,

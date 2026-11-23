@@ -19,6 +19,6 @@ class DatabaseSeeder extends Seeder
         // No workspace seed data is required for the team-only company-scoped setup.
         User::factory()->count(1)->create();
 
-     
+
     }
 }

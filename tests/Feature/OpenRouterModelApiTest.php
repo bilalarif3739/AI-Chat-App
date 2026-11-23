@@ -80,7 +80,8 @@ class OpenRouterModelApiTest extends TestCase
             ->assertJsonPath('data.models.1.pricing.prompt', '0.000001')
             ->assertJsonPath('data.models.1.is_free', false);
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://openrouter.ai/api/v1/models'
+        Http::assertSent(
+            fn(Request $request): bool => $request->url() === 'https://openrouter.ai/api/v1/models'
         );
     }
 

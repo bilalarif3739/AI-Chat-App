@@ -1,17 +1,14 @@
 <?php
 
 namespace App\Services;
-
-
 use App\Models\User;
-
 
 class RegistrationService
 {
     public function __construct(
-      
-    ) {}
 
+    ) {
+    }
     /**
      * Register a new user and provision their default company, team,
      * and channel, all inside a single database transaction, then
@@ -41,7 +38,4 @@ class RegistrationService
             'created_at' => now(),
         ]);
     }
-
 }
-
-    

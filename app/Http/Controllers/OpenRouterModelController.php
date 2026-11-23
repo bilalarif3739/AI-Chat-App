@@ -24,21 +24,21 @@ class OpenRouterModelController extends Controller
             ]);
         }
 
-        $cacheKey = 'openrouter.models.v2.'.hash('sha256', implode('|', $configuredModelIds));
+        $cacheKey = 'openrouter.models.v2.' . hash('sha256', implode('|', $configuredModelIds));
         $models = Cache::get($cacheKey);
 
         if ($models === null) {
             try {
                 $response = Http::acceptJson()
                     ->timeout(60)
-                    ->get(rtrim(config('openrouter.base_url'), '/').'/models');
+                    ->get(rtrim(config('openrouter.base_url'), '/') . '/models');
             } catch (ConnectionException $exception) {
                 report($exception);
 
                 return Response::error('OpenRouter model catalog is temporarily unavailable.', 503);
             }
 
-            if (! $response->successful()) {
+            if (!$response->successful()) {
                 Log::warning('OpenRouter model catalog request failed.', [
                     'status' => $response->status(),
                 ]);
@@ -48,7 +48,7 @@ class OpenRouterModelController extends Controller
 
             $catalog = $response->json('data');
 
-            if (! is_array($catalog)) {
+            if (!is_array($catalog)) {
                 Log::warning('OpenRouter returned an invalid model catalog response.');
 
                 return Response::error('OpenRouter returned an invalid model catalog.', 502);
@@ -56,7 +56,7 @@ class OpenRouterModelController extends Controller
 
             $models = collect($catalog)
                 ->filter(function (mixed $model) use ($configuredModelIds): bool {
-                    if (! is_array($model)) {
+                    if (!is_array($model)) {
                         return false;
                     }
 

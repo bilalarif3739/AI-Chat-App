@@ -172,11 +172,12 @@ class ConversationApiTest extends TestCase
             ->assertJsonPath('data.messages.1.model_id', 'provider/model:free');
 
         $this->assertDatabaseCount('chat_messages', 2);
-        Http::assertSent(fn (HttpRequest $request): bool => $request->hasHeader('Authorization', 'Bearer test-openrouter-key')
-            && $request['model'] === 'provider/model:free'
-            && $request['messages'] === [
-                ['role' => 'user', 'content' => 'Hello there'],
-            ]
+        Http::assertSent(
+            fn(HttpRequest $request): bool => $request->hasHeader('Authorization', 'Bearer test-openrouter-key')
+                && $request['model'] === 'provider/model:free'
+                && $request['messages'] === [
+                    ['role' => 'user', 'content' => 'Hello there'],
+                ]
         );
     }
 

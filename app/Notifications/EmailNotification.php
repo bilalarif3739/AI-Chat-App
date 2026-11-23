@@ -53,19 +53,19 @@ class EmailNotification extends Notification
         //     // 'expires' => $this->expires,
         //     // 'invite' => $this->invite,
         // ]);
-       
+
         // $url = url('api/verify-email'). '?' . $queryParams;
-          $url =  config('app.url') .$this->url.$this->token ;
-          // verification notification only
-          $url = config('app.frontend_url') . '/verify-email?token=' . $this->token;
-        
+        $url = config('app.url') . $this->url . $this->token;
+        // verification notification only
+        $url = config('app.frontend_url') . '/verify-email?token=' . $this->token;
+
         return (new MailMessage)
             ->from('chatapp@example.com', 'Whistleit')
             ->subject('Verify Your Email Address - Whistleit')
             ->greeting('Hello!')
             ->line('Thank you for registering with Whistleit!')
             ->line('To complete your registration and activate your account, please verify your email address by clicking the button below.')
-            ->action('Verify Email Address',$url)
+            ->action('Verify Email Address', $url)
             ->line('If you did not create an account with Whistleit, you can safely ignore this email.')
             ->salutation('Best Regards, Whistleit Team');
     }

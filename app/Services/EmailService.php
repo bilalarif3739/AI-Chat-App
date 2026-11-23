@@ -12,17 +12,17 @@ class EmailService
     /**
      * Issue a new random, unpredictable authentication token for a user.
      */
-    public static function create(User $user,int $invite): string
+    public static function create(User $user, int $invite): string
     {
         $token = bin2hex(random_bytes(32));
 
         $expires = now()->addMinutes(60);
-   
-         EmailInvitation::create([
+
+        EmailInvitation::create([
             'user_id' => $user->id,
             'token' => $token,
             'expires_at' => $expires,
-            
+
         ]);
 
         return $token;
@@ -35,19 +35,14 @@ class EmailService
         $token = bin2hex(random_bytes(32));
 
         $expires = now()->addMinutes(5);
-   
-         PasswordReset::create([
+
+        PasswordReset::create([
             'user_id' => $user->id,
             'token' => $token,
             'expires_at' => $expires,
-            
+
         ]);
 
         return $token;
     }
-
-    /**
-     * Invalidate (delete) the token currently used for the request.
-     */
-    
 }

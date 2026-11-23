@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         $hasRemembertoken = Schema::hasColumn('users', 'remembertoken');
@@ -16,13 +15,13 @@ return new class extends Migration
             throw new RuntimeException('Both remembertoken and remember_token exist on users.');
         }
 
-        if (! $hasRemembertoken && $hasRememberToken) {
+        if (!$hasRemembertoken && $hasRememberToken) {
             Schema::table('users', function (Blueprint $table) {
                 $table->renameColumn('remember_token', 'remembertoken');
             });
         }
 
-        if (! Schema::hasColumn('users', 'remembertoken')) {
+        if (!Schema::hasColumn('users', 'remembertoken')) {
             throw new RuntimeException('The users table has no remember token column to normalize.');
         }
 
@@ -33,7 +32,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! Schema::hasColumn('users', 'remembertoken')) {
+        if (!Schema::hasColumn('users', 'remembertoken')) {
             return;
         }
 

@@ -19,14 +19,14 @@ class LibraryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $items = LibraryItem::where('user_id', $request->user()->id)
-            ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')->toString()))
-            ->when($request->filled('project_id'), fn ($query) => $query->where('project_id', $request->integer('project_id')))
+            ->when($request->filled('type'), fn($query) => $query->where('type', $request->string('type')->toString()))
+            ->when($request->filled('project_id'), fn($query) => $query->where('project_id', $request->integer('project_id')))
             ->orderByDesc('updated_at')
             ->paginate(20);
 
         return Response::success('Library items retrieved.', [
             'items' => $items->getCollection()
-                ->map(fn (LibraryItem $item): array => (new LibraryItemResource($item))->resolve($request))
+                ->map(fn(LibraryItem $item): array => (new LibraryItemResource($item))->resolve($request))
                 ->values(),
         ], 200, [
             'current_page' => $items->currentPage(),
@@ -66,9 +66,9 @@ class LibraryController extends Controller
         $item->user_id = $request->user()->id;
 
         if ($file !== null) {
-            $path = $file->store('library-files/'.$request->user()->id, 'local');
+            $path = $file->store('library-files/' . $request->user()->id, 'local');
 
-            if (! is_string($path) || $path === '') {
+            if (!is_string($path) || $path === '') {
                 Log::error('Unable to store a library file.', ['user_id' => $request->user()->id]);
 
                 return Response::error('Unable to save the uploaded file.', 500);
@@ -85,7 +85,7 @@ class LibraryController extends Controller
         try {
             $item->save();
         } catch (Throwable $exception) {
-            if ($file !== null && ! Storage::disk('local')->delete($item->file_path)) {
+            if ($file !== null && !Storage::disk('local')->delete($item->file_path)) {
                 Log::error('Unable to clean up an orphaned library file.', [
                     'user_id' => $request->user()->id,
                 ]);
@@ -142,7 +142,7 @@ class LibraryController extends Controller
             ->where('type', 'file')
             ->findOrFail($itemId);
 
-        if (! $item->file_path || ! Storage::disk('local')->exists($item->file_path)) {
+        if (!$item->file_path || !Storage::disk('local')->exists($item->file_path)) {
             return Response::error('Library file not found.', 404);
         }
 

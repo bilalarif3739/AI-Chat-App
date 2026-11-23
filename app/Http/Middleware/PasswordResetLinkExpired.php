@@ -14,26 +14,26 @@ class PasswordResetLinkExpired
 {
     public function handle(Request $request, Closure $next): SymfonyResponse
     {
-        
-       $plainTextToken = $request->bearerToken() ?? $request->route('token');
-        
+
+        $plainTextToken = $request->bearerToken() ?? $request->route('token');
+
 
 
         if (empty($plainTextToken)) {
             return Response::error('Missing Passwword Reset token of this link.', 403);
         }
 
-       
-       $passtoken = PasswordReset::where('token', $plainTextToken)->first();
-        
-        if (! $passtoken) {
+
+        $passtoken = PasswordReset::where('token', $plainTextToken)->first();
+
+        if (!$passtoken) {
             return Response::error('Invalid Passwword Reset token of this link.', 403);
         }
 
         if ($passtoken->isExpired()) {
             return Response::error('The Passwword Reset token of this link has been expired.', 403);
         }
-        
+
 
         return $next($request);
     }

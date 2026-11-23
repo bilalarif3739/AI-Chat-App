@@ -30,62 +30,69 @@ class AuthController extends Controller
     use Notifiable;
 
     public function __construct(
-        private  RegistrationService $registrationService,
-        private  TokenService $tokenService,
+        private RegistrationService $registrationService,
+        private TokenService $tokenService,
     ) {
     }
 
-   
 
-    
+
+
     //  * * POST /api/register
-     
+
 
     public function register(RegisterRequest $request): JsonResponse
     {
         $result = $this->registrationService->register($request->validated());
 
-       // $token=InvitationController::sendemail($result['user']);
-        
-        return  Response::success('Registration successful.', [
-            'user' => new RegistrationResource($result['user']),
-            //'account-verify-token'=>$token
+        // $token=InvitationController::sendemail($result['user']);
+
+        return Response::success(
+            'Registration successful.',
+            [
+                'user' => new RegistrationResource($result['user']),
+                //'account-verify-token'=>$token
             ]
-            , 201);
+            ,
+            201
+        );
     }
 
     // **POST /api/login
-     
+
     public function login(LoginRequest $request): JsonResponse
     {
         $rememberToken = null;
-        $token=null;
-        $user =User::where('email', $request->validated('email'))->first();
+        $token = null;
+        $user = User::where('email', $request->validated('email'))->first();
 
-        if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
+        if (!$user || !Hash::check($request->validated('password'), $user->password)) {
             throw new InvalidCredentialsException;
         }
         $user->update(['remembertoken' => null]);
 
         if ($request->boolean('is_remember')) {
-        
-        $rememberToken = $this->tokenService->issueTokenFor();
-        $hash = hash('sha256', $rememberToken);
-        $user->update([
-            'last_activity' => now()->timestamp,
-            'remembertoken' => $hash,
-        ]);
-        }
-        else{
-        $token = $this->tokenService->issueTokenFor();
-        $this->tokenService->encryptToken($user,$token);
+
+            $rememberToken = $this->tokenService->issueTokenFor();
+            $hash = hash('sha256', $rememberToken);
+            $user->update([
+                'last_activity' => now()->timestamp,
+                'remembertoken' => $hash,
+            ]);
+        } else {
+            $token = $this->tokenService->issueTokenFor();
+            $this->tokenService->encryptToken($user, $token);
         }
 
-         return Response::success(
-           'Login successful.',[
-           'user' => new  RegistrationResource($user),  'token' => $token, 'remembertoken' => $rememberToken],
+        return Response::success(
+            'Login successful.',
+            [
+                'user' => new RegistrationResource($user),
+                'token' => $token,
+                'remembertoken' => $rememberToken
+            ],
             200,
-           
+
         );
     }
 
@@ -97,98 +104,114 @@ class AuthController extends Controller
     }
 
 
-    
+
 
     /**
      ** POST /api/logout
-     
+
      */
 
     public function logout(Request $request): JsonResponse
     {
-     
+
         $token = $request->attributes->get('current_token');
-        
-        if( $token){
-        $this->tokenService->revoke($token);
-        }else{ $request->user()->update(['remembertoken' => null]);}
+
+        if ($token) {
+            $this->tokenService->revoke($token);
+        } else {
+            $request->user()->update(['remembertoken' => null]);
+        }
 
         return Response::success('Logged out successfully.');
     }
 
-    
 
 
-   
 
- //  * * POST /forgetpassword/{token}
 
- public function forgetpassword(Request $request,string $token): JsonResponse
+
+    //  * * POST /forgetpassword/{token}
+
+    public function forgetpassword(Request $request, string $token): JsonResponse
     {
         $validatedData = $request->validate([
-                 'password' => ['required', 'string', 
-                        Password::min(8)
-                            ->mixedCase()      // Requires at least one uppercase and one lowercase letter
-                            ->numbers()        // Requires at least one number
-                            ->symbols()        // Requires at least one special character
-                        ,'confirmed'],
-                ],[ 'password.min' => 'The password must be at least 8 characters long.',
-                    'password.confirmed'=>'he password and confirm password field does not match.',
-                ]);
+            'password' => [
+                'required',
+                'string',
+                Password::min(8)
+                    ->mixedCase()      // Requires at least one uppercase and one lowercase letter
+                    ->numbers()        // Requires at least one number
+                    ->symbols()        // Requires at least one special character
+                ,
+                'confirmed'
+            ],
+        ], [
+            'password.min' => 'The password must be at least 8 characters long.',
+            'password.confirmed' => 'he password and confirm password field does not match.',
+        ]);
 
-        $passtoken= PasswordReset::where('token', $token)->first();
+        $passtoken = PasswordReset::where('token', $token)->first();
 
-        $user = User::findOrFail($passtoken->user_id); 
-        
-        $user->update([ 
+        $user = User::findOrFail($passtoken->user_id);
+
+        $user->update([
             'password' => Hash::make($validatedData['password'])
         ]);
 
-        $passtoken->update(['expires_at' => now() ]);
+        $passtoken->update(['expires_at' => now()]);
 
 
-         return Response::success(
-           'Password Reset successful.',[
-           'user' => new  RegistrationResource($user)],
+        return Response::success(
+            'Password Reset successful.',
+            [
+                'user' => new RegistrationResource($user)
+            ],
             200,
         );
     }
 
 
-     public function changePassword(Request $request)
+    public function changePassword(Request $request)
     {
         $validated = $request->validate([
             'old_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'different:old_password', 
-            Password::min(8)
-             ->mixedCase()      // Requires at least one uppercase and one lowercase letter
-            ->numbers()        // Requires at least one number
-            ->symbols() ,'confirmed']       // Requires at least one special character],
+            'new_password' => [
+                'required',
+                'string',
+                'different:old_password',
+                Password::min(8)
+                    ->mixedCase()      // Requires at least one uppercase and one lowercase letter
+                    ->numbers()        // Requires at least one number
+                    ->symbols(),
+                'confirmed'
+            ]       // Requires at least one special character],
         ]);
 
         $user = $request->user();
 
-        if (! $user || ! Hash::check($validated['old_password'], $user->password)) {
-            
+        if (!$user || !Hash::check($validated['old_password'], $user->password)) {
+
 
             return Response::error(
-           'Old password is incorrect.',
-            422,
-        );
+                'Old password is incorrect.',
+                422,
+            );
         }
 
         $user->update([
             'password' => Hash::make($validated['new_password']),
         ]);
-         return Response::success(
-           'Password changed successful.',[
-           'user' => new  RegistrationResource($user)],
+        return Response::success(
+            'Password changed successful.',
+            [
+                'user' => new RegistrationResource($user)
+            ],
             200,
         );
-       
+
     }
 
 
-   
+
 
 }

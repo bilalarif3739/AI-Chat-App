@@ -53,19 +53,19 @@ class CompanyInviteNotification extends Notification
         //     // 'expires' => $this->expires,
         //     // 'invite' => $this->invite,
         // ]);
-       
+
         // $url = url('api/verify-email'). '?' . $queryParams;
-          $url =  config('app.url') .$this->url.$this->token ;
-           // verification notification only
-          $url = config('app.frontend_url') . '/sendinvitation' . $this->token;
-        
+        $url = config('app.url') . $this->url . $this->token;
+        // verification notification only
+        $url = config('app.frontend_url') . '/sendinvitation' . $this->token;
+
         return (new MailMessage)
             ->from('chatapp@example.com', 'Whistleit')
             ->subject('You’re Invited to Join a Workspace on Whistleit')
             ->greeting('Hello!')
             ->line('You have been invited to join a workspace on Whistleit.')
             ->line('To accept the invitation and become a member of the workspace, please click the button below.')
-            ->action('Accept Workspace Invitation',$url)
+            ->action('Accept Workspace Invitation', $url)
             ->salutation('Best Regards, Whistleit Team');
     }
 

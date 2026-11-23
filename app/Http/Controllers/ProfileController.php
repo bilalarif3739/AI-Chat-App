@@ -24,7 +24,7 @@ class ProfileController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        if (! $request->hasAny(['name', 'email'])) {
+        if (!$request->hasAny(['name', 'email'])) {
             return Response::error('Provide a name or email to update.', 422);
         }
 
@@ -65,7 +65,7 @@ class ProfileController extends Controller
         $oldPath = $user->profile_picture_path;
         $newPath = $validated['profile_picture']->storePublicly('profile-pictures', 'public');
 
-        if (! is_string($newPath) || $newPath === '') {
+        if (!is_string($newPath) || $newPath === '') {
             Log::error('Unable to store a profile picture.', ['user_id' => $user->id]);
 
             return Response::error('Unable to save the profile picture.', 500);
@@ -74,7 +74,7 @@ class ProfileController extends Controller
         $user->profile_picture_path = $newPath;
         $user->save();
 
-        if ($oldPath && $oldPath !== $newPath && ! Storage::disk('public')->delete($oldPath)) {
+        if ($oldPath && $oldPath !== $newPath && !Storage::disk('public')->delete($oldPath)) {
             Log::warning('Unable to remove a replaced profile picture.', [
                 'user_id' => $user->id,
                 'path' => $oldPath,
@@ -91,8 +91,10 @@ class ProfileController extends Controller
         $user = $request->user();
         $oldPath = $user->profile_picture_path;
 
-        if ($oldPath && Storage::disk('public')->exists($oldPath)
-            && ! Storage::disk('public')->delete($oldPath)) {
+        if (
+            $oldPath && Storage::disk('public')->exists($oldPath)
+            && !Storage::disk('public')->delete($oldPath)
+        ) {
             Log::error('Unable to remove a profile picture.', ['user_id' => $user->id]);
 
             return Response::error('Unable to remove the profile picture.', 500);
@@ -114,14 +116,16 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        if (! Hash::check($validated['current_password'], $user->password)) {
+        if (!Hash::check($validated['current_password'], $user->password)) {
             return Response::error('Current password is incorrect.', 422);
         }
 
         $picturePath = $user->profile_picture_path;
 
-        if ($picturePath && Storage::disk('public')->exists($picturePath)
-            && ! Storage::disk('public')->delete($picturePath)) {
+        if (
+            $picturePath && Storage::disk('public')->exists($picturePath)
+            && !Storage::disk('public')->delete($picturePath)
+        ) {
             Log::error('Unable to remove profile picture during account deletion.', [
                 'user_id' => $user->id,
             ]);

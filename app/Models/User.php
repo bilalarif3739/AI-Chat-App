@@ -14,7 +14,7 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
-   public const STATUS_MODES = ['online', 'away', 'offline', 'dnd'];
+    public const STATUS_MODES = ['online', 'away', 'offline', 'dnd'];
 
     /**
      * The attributes that are mass assignable.
@@ -22,7 +22,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-      
+
         'name',
         'email',
         // 'profile_picture_path',
@@ -41,7 +41,7 @@ class User extends Authenticatable
         'remembertoken',
     ];
 
-   
+
 
     protected function casts(): array
     {
@@ -49,7 +49,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
-        
+
         ];
     }
 
@@ -57,24 +57,4 @@ class User extends Authenticatable
     {
         return $this->hasMany(Conversation::class);
     }
-
-    
-//    public function companies()
-// {
-//     return $this->belongsToMany(Company::class, null, 'user_ids', 'company_ids');
-// }
-
-// public function roles()
-// {
-//     return $this->hasMany(UserRoles::class, 'user_id');
-// }
-
-// public function createdCompany()
-//     {
-       
-//         return $this->hasOne(Company::class, 'creator_id', '_id');
-        
-       
-//     }
-
 }

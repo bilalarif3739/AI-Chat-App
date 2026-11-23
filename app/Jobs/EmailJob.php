@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 
 class EmailJob implements ShouldQueue
 {
-   use  Queueable;
+    use Queueable;
 
     /**
      * Create a new job instance.
@@ -28,13 +28,15 @@ class EmailJob implements ShouldQueue
     private int $invite;
 
 
-    public function __construct(string $to,string $token, public string $type = 'verify', 
-    //, string $expires,int $invite
-    )
-    {
+    public function __construct(
+        string $to,
+        string $token,
+        public string $type = 'verify',
+        //, string $expires,int $invite
+    ) {
         $this->to = $to;
         $this->token = $token;
-      
+
         // $this->expires = $expires;
         // $this->invite = $invite;
     }
@@ -44,13 +46,13 @@ class EmailJob implements ShouldQueue
      */
     public function handle(): void
     {
-           $notification = match ($this->type) {
-           'invite' => new CompanyInviteNotification($this->token,'/api/invitation/register/'),
-            'forgetpassword' => new ForgetPasswordNotification($this->token,'/api/forgetpassword/'),
-            default          => new EmailNotification($this->token,'/api/auth/verify/'),
+        $notification = match ($this->type) {
+            'invite' => new CompanyInviteNotification($this->token, '/api/invitation/register/'),
+            'forgetpassword' => new ForgetPasswordNotification($this->token, '/api/forgetpassword/'),
+            default => new EmailNotification($this->token, '/api/auth/verify/'),
         };
 
-          Notification::route('mail', $this->to)
-          ->notify($notification);
+        Notification::route('mail', $this->to)
+            ->notify($notification);
     }
 }

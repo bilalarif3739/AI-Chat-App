@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,7 +9,7 @@ class PasswordReset extends Model
     use HasFactory;
     //const UPDATED_AT = null;
 
-     protected $table = 'password_reset_tokens';
+    protected $table = 'password_reset_tokens';
 
     protected $fillable = [
         'user_id',
@@ -26,11 +25,9 @@ class PasswordReset extends Model
         ];
     }
 
-  
-
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();
-       
+
     }
 }

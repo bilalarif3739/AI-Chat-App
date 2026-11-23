@@ -24,26 +24,26 @@ class EmailLinkExpired
 {
     public function handle(Request $request, Closure $next): SymfonyResponse
     {
-        
-       $plainTextToken = $request->bearerToken() ?? $request->route('token');
-        
+
+        $plainTextToken = $request->bearerToken() ?? $request->route('token');
+
 
 
         if (empty($plainTextToken)) {
             return Response::error('Missing Authentication token of this link.', 403);
         }
 
-       
-       $emailtoken = EmailInvitation::where('token', $plainTextToken)->first();
-        
-        if (! $emailtoken) {
+
+        $emailtoken = EmailInvitation::where('token', $plainTextToken)->first();
+
+        if (!$emailtoken) {
             return Response::error('Invalid Authentication token of this link.', 403);
         }
 
         if ($emailtoken->isExpired()) {
             return Response::error('The Authentication token of this link has been expired.', 403);
         }
-        
+
 
         return $next($request);
     }

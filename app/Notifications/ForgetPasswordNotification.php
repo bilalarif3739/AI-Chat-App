@@ -53,19 +53,19 @@ class ForgetPasswordNotification extends Notification
         //     // 'expires' => $this->expires,
         //     // 'invite' => $this->invite,
         // ]);
-       
+
         // $url = url('api/verify-email'). '?' . $queryParams;
-          $url =  config('app.url') .$this->url.$this->token ;
-            // verification notification only
-          $url = config('app.frontend_url') . '/reset-password/' . $this->token;
-        
+        $url = config('app.url') . $this->url . $this->token;
+        // verification notification only
+        $url = config('app.frontend_url') . '/reset-password/' . $this->token;
+
         return (new MailMessage)
             ->from('chatapp@example.com', 'Whistleit')
             ->subject('Password Reset Request - Whistleit')
             ->greeting('Hello!')
             ->line('We received a request to reset the password associated with your Whistleit account.')
             ->line('To create a new password, please click the button below.')
-            ->action('Reset My Password',$url)
+            ->action('Reset My Password', $url)
             ->line('If you did not request a password reset, you can safely ignore this email. Your account password will remain unchanged.')
             ->line('For security reasons, please do not share this link with anyone.')
             ->salutation('Best Regards, Whistleit Team');
