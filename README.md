@@ -1,199 +1,279 @@
-# Team Chat Backend
+# AI Chat App Backend
 
-Laravel API and real-time server for the WhistleIt team chat web app. It uses MongoDB for data and serves the frontend team through a versioned REST API under `/api/v1`.
+Laravel REST API for the AI Chat App. It provides authentication, profile management, conversation history, message generation through OpenRouter, and a manually configured model list. The frontend is a separate Vue.js application.
+
+## Features
+
+- Registration, login, logout, password change, email verification, and password reset endpoints
+- Authenticated profile updates and profile-picture upload/removal
+- Conversation creation, recent-history listing, retrieval, and deletion
+- Message sending to OpenRouter, with model selection per message
+- Clearing a conversation's messages without deleting the conversation
+- Soft deletion of users, conversations, and messages
+- MySQL migrations and API feature tests
 
 ## Requirements
 
-- PHP (the version your Laravel release requires) and Composer
-- The PHP `mongodb` extension. Check with `php -m | grep mongodb`
-- MongoDB running locally on `localhost:27017`
-- Git
+- PHP 8.2 or newer
+- Composer
+- MySQL
+- A Laravel-compatible PHP environment with the extensions required by Laravel
+- An OpenRouter API key for AI message generation
 
-## First-time setup
+## Local setup
 
-```bash
-git clone git@github.com:team-backend-dev/team-chat-backend.git
-cd team-chat-backend
+From the repository root:
+
+```powershell
 composer install
-cp .env.example .env
+Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Then open `.env` and check these values:
+Create a MySQL database, then configure the following values in `.env`:
 
 ```dotenv
-DB_CONNECTION=mongodb
-MONGODB_URI=mongodb://localhost:27017
-MONGODB_DATABASE=team_chat
-SESSION_DRIVER=file
-QUEUE_CONNECTION=sync
-CACHE_STORE=file
-FRONTEND_URL=http://localhost:3000
+APP_URL=http://localhost:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=aichatapp
+DB_USERNAME=root
+DB_PASSWORD=
+OPENROUTER_API_KEY=your-openrouter-api-key
 ```
 
-Run `php artisan config:clear` after any `.env` change.
+Use your own database credentials and keep `.env` private. Never commit the OpenRouter key. `DB_CONNECTION=mysql` selects MySQL; `config/database.php` still contains a legacy MongoDB connection, but the application's migrations and current database setup use MySQL.
 
-For local development mail delivery, leave the default mailer as `log` unless you explicitly configure SMTP or another provider.
+Run database migrations and enable public profile-picture URLs:
 
-## Company-scoped team API
-
-This backend is intentionally team-only. Company and invitation routes are removed, and team access is scoped by the authenticated user's company instead of a company selector.
-
-### Active API surface
-
-Authenticated routes under `/api/v1`:
-
-- `GET /api/v1/teams`
-- `POST /api/v1/teams`
-- `GET /api/v1/teams/{team}`
-- `PUT /api/v1/teams/{team}`
-- `PATCH /api/v1/teams/{team}`
-- `DELETE /api/v1/teams/{team}`
-- `GET /api/v1/teams/{team}/members`
-- `POST /api/v1/teams/{team}/members`
-- `DELETE /api/v1/teams/{team}/members/{user}`
-
-The server resolves the current company from the authenticated user and authorizes team access from that company context. No comapny route or comapny ID is expected in the request.
-
-## Team endpoints
-
-### Team collection
-
-| Method | URL | Auth required | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/v1/teams` | Yes | List teams for the current company |
-| `POST` | `/api/v1/teams` | Yes | Create a team |
-| `GET` | `/api/v1/teams/{team}` | Yes | Fetch one team |
-| `PUT` / `PATCH` | `/api/v1/teams/{team}` | Yes | Update a team |
-| `DELETE` | `/api/v1/teams/{team}` | Yes | Delete a team |
-
-Create team request body:
-
-```json
-{
-  "name": "Product"
-}
+```powershell
+php artisan config:clear
+php artisan migrate
+php artisan storage:link
 ```
 
-### Team membership endpoints
+Start the API:
 
-| Method | URL | Auth required | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/v1/teams/{team}/members` | Yes | List team members |
-| `POST` | `/api/v1/teams/{team}/members` | Yes | Add a member to a team |
-| `DELETE` | `/api/v1/teams/{team}/members/{user}` | Yes | Remove a team member |
-
-Add team member request body:
-
-```json
-{
-  "user_id": "user_789",
-  "role": "member"
-}
-```
-
-## Development setup
-
-The default app seeder is intentionally empty because the team-only backend does not create comapny demo data. For local development, seed only the company and team data needed for the current product flow.
-
-## Required environment variables
-
-The backend expects these values in a local `.env` file without exposing actual secrets or staging credentials:
-
-```dotenv
-APP_ENV=local
-APP_KEY=replace-with-your-local-key
-APP_URL=http://localhost
-
-DB_CONNECTION=mongodb
-MONGODB_URI=mongodb://localhost:27017
-MONGODB_DATABASE=team_chat
-
-SESSION_DRIVER=file
-CACHE_STORE=file
-QUEUE_CONNECTION=sync
-MAIL_MAILER=log
-FRONTEND_URL=http://localhost:3000
-```
-
-Do not commit `.env` values, Atlas connection strings, or production credentials. Treat any environment values as local-only configuration.
-
-## Authentication
-
-All authenticated endpoints require the custom token header used by the app:
-
-```http
-AuthorizationKey: <plain-text-token>
-```
-
-The token value is generated by the server and stored as a SHA-256 hash in `user_tokens`. The app reads and verifies the token in the `AuthToken` middleware and returns `401` for missing or invalid tokens.
-
-## Check the database connection
-
-```bash
-php artisan tinker
-```
-
-```php
-DB::connection('mongodb')->getMongoClient()->selectDatabase('admin')->command(['ping' => 1]);
-```
-
-If it returns without an error, you are connected. Then start the app:
-
-```bash
+```powershell
 php artisan serve
 ```
 
-## Database rules
+By default, the API is available at `http://127.0.0.1:8000`. To let other devices on your local network reach it, use:
 
-- **Daily development:** every member uses their own local MongoDB, database name `team_chat`. Never share one local database between people.
-- **Staging:** a shared MongoDB Atlas database (`team_chat_staging`) is used by the staging server that the frontend team calls. The lead manages it.
-- **Switching:** you can keep the Atlas line in your own `.env` as a comment and uncomment it when needed. Only one `MONGODB_URI` should be active at a time.
-- **Never commit** `.env`, an Atlas connection string, or a password. `.env.example` holds safe defaults only.
-- MongoDB creates collections on first insert. Migrations are used for **indexes**.
-- After pulling new code, run:
-
-```bash
-php artisan migrate
-php artisan db:seed
+```powershell
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-## Project conventions
+Set `APP_URL` to the backend's reachable address when generating public URLs, such as profile-picture URLs. Set the frontend's API base URL to the backend address plus `/api`, for example `http://127.0.0.1:8000/api`. For access outside your local network, deploy the API to a public HTTPS host or use an appropriately secured VPN.
 
-- Every model extends `MongoDB\Laravel\Eloquent\Model`. The `User` model extends `MongoDB\Laravel\Auth\User`.
-- All routes live under `/api/v1`.
-- Controllers stay thin. Use Form Requests for validation, API Resources for responses, and Services or Actions for business logic.
-- Use one error format and cursor pagination (`?before=<id>`) across all endpoints.
-- Every endpoint is covered by a policy check.
-- Any change to the API contract is announced to the frontend team before it is deployed.
+### Queue and email
 
-## Git workflow
+Password-reset email delivery uses a queued job. Configure a working mail transport in `.env` and run a queue worker while developing:
 
-- Branches: `main` (stable releases) and `develop` (integration). Nobody pushes directly to either.
-- Start every task from an updated `develop`:
-
-```bash
-git checkout develop
-git pull origin develop
-git checkout -b feature/<your-name>/<task>
+```powershell
+php artisan queue:work
 ```
 
-- Push only to your own branch, then open a pull request into `develop`.
-- Every pull request needs a review from the team lead before it is merged.
-- Keep pull requests small, and include the migration, tests and API collection entry for your endpoint.
-- Keep your branch up to date with:
+Do not put mail credentials or OpenRouter credentials in frontend environment variables.
 
-```bash
-git fetch origin
-git merge origin/develop
+## API conventions
+
+The Laravel API prefix is `/api`; there is currently no `/v1` prefix. Unless noted otherwise, protected endpoints require:
+
+```http
+Accept: application/json
+Authorization: Bearer <user-token>
 ```
 
-## Troubleshooting
+Use the plain `token` returned by login as the Bearer token. The API uses a JSON response envelope similar to:
 
-| Problem | Likely cause |
-| --- | --- |
-| `Database connection [mongodb] not configured` | The `mongodb` connection is missing in `config/database.php`, or the config cache is stale. Run `php artisan config:clear` |
-| `Class MongoDB\Driver\Manager not found` | The PHP `mongodb` extension is not loaded for this PHP version |
-| Errors about missing `sessions`, `cache` or `jobs` tables | `SESSION_DRIVER`, `CACHE_STORE` or `QUEUE_CONNECTION` is still set to `database` in `.env` |
-| Connection timeout | MongoDB is not running on `localhost:27017` |
-| Frontend requests blocked | `FRONTEND_URL` is missing or does not match the frontend address |
+```json
+{
+  "success": true,
+  "message": "Request was successful.",
+  "data": {}
+}
+```
+
+Validation errors return HTTP `422`. Requests that access another user's conversation are scoped to the authenticated user.
+
+## Authentication endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Register a user |
+| `POST` | `/api/auth/login` | Sign in and receive a token |
+| `GET` | `/api/auth/verify/{token}` | Verify an email address |
+| `POST` | `/api/forgetpassword` | Request a password-reset email |
+| `POST` | `/api/forgetpassword/{token}` | Reset password using the reset token |
+| `GET` | `/api/auth/me` | Get the authenticated user |
+| `POST` | `/api/auth/logout` | Revoke the current login |
+| `POST` | `/api/change-password` | Change password while signed in |
+
+Registration example:
+
+```json
+{
+  "name": "Alex User",
+  "email": "alex@example.com",
+  "password": "StrongPass123!",
+  "password_confirmation": "StrongPass123!"
+}
+```
+
+Login example:
+
+```json
+{
+  "email": "alex@example.com",
+  "password": "StrongPass123!",
+  "is_remember": false
+}
+```
+
+When `is_remember` is `false`, use the returned `token` as a Bearer token. When remember login is requested, the response instead provides a `remembertoken`; send it using the `X-Remember-Token` header.
+
+## Conversation and message endpoints
+
+All endpoints below require authentication.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/conversations?page=1` | List the authenticated user's recent conversations (20 per page) |
+| `POST` | `/api/conversations` | Create an empty conversation |
+| `GET` | `/api/conversations/{conversationId}` | Retrieve a conversation and its visible messages |
+| `DELETE` | `/api/conversations/{conversationId}` | Soft-delete a conversation and its visible messages |
+| `POST` | `/api/conversations/{conversationId}/messages` | Send a message to the selected model and save the response |
+| `DELETE` | `/api/conversations/{conversationId}/messages` | Soft-delete all visible messages and keep the conversation |
+
+Create a conversation with an empty JSON body:
+
+```json
+{}
+```
+
+Send a message with a model ID returned by `GET /api/models`:
+
+```json
+{
+  "content": "Explain how Laravel migrations work.",
+  "model_id": "inclusionai/ling-3.2-flash:free"
+}
+```
+
+Model selection is per message; conversations do not have a default model. A conversation's title is generated from its first successful user message. Soft-deleted rows remain in the database but are excluded from normal API responses.
+
+## Models endpoint and OpenRouter configuration
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/models` | List configured models currently available for text chat |
+
+Manage the allowed model IDs in `config/openrouter.php`:
+
+```php
+'models' => [
+    'inclusionai/ling-3.2-flash:free',
+    'provider/another-model:free',
+],
+```
+
+Use exact IDs from OpenRouter. The endpoint only returns configured IDs that OpenRouter currently lists as compatible text-chat models. `OPENROUTER_API_KEY` belongs in the backend `.env`; never expose it to the browser.
+
+## Profile endpoints
+
+All endpoints below require authentication.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/profile` | Retrieve the user's profile |
+| `PATCH` | `/api/profile` | Update the user's name and/or email |
+| `POST` | `/api/profile/picture` | Upload or replace the profile picture |
+| `DELETE` | `/api/profile/picture` | Remove the profile picture |
+| `DELETE` | `/api/profile` | Soft-delete the account; requires `current_password` |
+
+Update profile JSON example:
+
+```json
+{
+  "name": "Alex User",
+  "email": "alex@example.com"
+}
+```
+
+For picture upload, send `multipart/form-data` with a file field named `profile_picture`. Supported formats are JPG, JPEG, PNG, and WebP; maximum size is 5 MB. Do not manually set the multipart `Content-Type` in browser code—allow the browser to set its boundary. The response includes `profile_picture_url`.
+
+Change-password JSON example:
+
+```json
+{
+  "old_password": "CurrentPass123!",
+  "new_password": "NewStrongPass456!",
+  "new_password_confirmation": "NewStrongPass456!"
+}
+```
+
+## Library and projects
+
+The Library stores user-owned text items and uploaded files. Files are stored on Laravel's private local disk, not in the public web directory. The download endpoint checks ownership and requires authentication.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/library/items` | List the user's items; optional `type` and `project_id` filters |
+| `POST` | `/api/library/items` | Create a text item or upload a file |
+| `GET` | `/api/library/items/{itemId}` | Retrieve an item and its file metadata |
+| `GET` | `/api/library/items/{itemId}/file` | Download an owned file item |
+| `PATCH` | `/api/library/items/{itemId}` | Update item details |
+| `DELETE` | `/api/library/items/{itemId}` | Soft-delete an item |
+
+To upload a file, send `multipart/form-data` to `POST /api/library/items` with:
+
+- `type`: `file`
+- `file`: the selected file (maximum 10 MB)
+- `title`: optional; defaults to the original filename
+- `project_id` and `source_conversation_id`: optional IDs owned by the authenticated user
+
+The response includes the original filename, MIME type, size, and a relative `download_url`. Call that URL with the same Bearer token to download the file. Deleting the library item hides it from regular API results; its database row and private file are retained. Uploaded Library files are stored for later access; they are not automatically attached to OpenRouter messages.
+
+Project endpoints:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/projects` | List projects; use `?archived=true` for archived projects |
+| `POST` | `/api/projects` | Create a project |
+| `GET` | `/api/projects/{projectId}` | Retrieve a project |
+| `PATCH` | `/api/projects/{projectId}` | Update a project or archive state |
+| `DELETE` | `/api/projects/{projectId}` | Soft-delete a project |
+| `GET` | `/api/projects/{projectId}/conversations` | List conversations in a project |
+| `POST` | `/api/projects/{projectId}/conversations/{conversationId}` | Add an owned conversation to a project |
+| `DELETE` | `/api/projects/{projectId}/conversations/{conversationId}` | Remove a conversation from a project |
+
+## Tests
+
+Run the test suite with:
+
+```powershell
+php artisan test
+```
+
+Focused API tests can be run with:
+
+```powershell
+php artisan test --filter=ConversationApiTest
+php artisan test --filter=OpenRouterModelApiTest
+php artisan test --filter=ProfileApiTest
+php artisan test --filter=LibraryFileApiTest
+```
+
+Tests use isolated test configuration; they do not validate connectivity to a production MySQL server or live OpenRouter account.
+
+## Security and deployment notes
+
+- `.env` contains secrets and must not be committed.
+- Keep `APP_DEBUG=false` in production.
+- Serve production traffic over HTTPS.
+- Configure the deployed frontend origin in Laravel's CORS settings.
+- Ensure the web server can write to `storage` and `bootstrap/cache`.
+- Run migrations during deployment and run a queue worker for queued mail.
+- Configure `APP_URL` to the public backend URL so generated asset URLs are reachable by clients.
