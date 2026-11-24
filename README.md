@@ -215,3 +215,7 @@ The AI chat endpoints use the existing `AuthorizationKey` token header and the c
 Save a key with `PUT /api/openrouter/key` and `{"api_key":"..."}`. Chat requests use `{"content":"...","model":"provider/model","temperature":0.7}`; temperature is optional. Conversation and message responses are returned under the standard `success`, `message`, and `data` envelope. API keys are encrypted at rest and are never returned by the API; the key endpoint only returns a masked hint.
 
 The streaming endpoint emits `delta` events with `{"content":"..."}`, followed by a `done` event containing `assistant_message`. Provider failures after streaming begins are delivered as an `error` event. Use `fetch` (rather than native `EventSource`) when the existing custom auth header is required.
+
+## Library file uploads
+
+`POST /api/library/items` and `PATCH /api/library/items/{itemId}` accept an optional multipart form-data field named `file`. Use `type=file` for general uploads or `type=image` for images; image items require an uploaded image. Uploads are limited to 20 MB and saved on the private local disk. The returned `file_path` is a relative storage path, not a public URL. Existing JSON requests for library items without uploads continue to work.

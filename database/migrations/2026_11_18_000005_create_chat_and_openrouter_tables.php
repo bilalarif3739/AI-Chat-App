@@ -8,14 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('conversations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('title')->nullable();
-            $table->timestamps();
-            $table->index(['user_id', 'updated_at']);
-        });
-
         Schema::create('chat_messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('conversation_id')->constrained()->cascadeOnDelete();
@@ -25,19 +17,10 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['conversation_id', 'created_at']);
         });
-
-        Schema::create('open_router_credentials', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
-            $table->text('api_key');
-            $table->timestamps();
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('open_router_credentials');
         Schema::dropIfExists('chat_messages');
-        Schema::dropIfExists('conversations');
     }
 };
