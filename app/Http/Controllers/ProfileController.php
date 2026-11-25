@@ -145,4 +145,13 @@ class ProfileController extends Controller
 
         return Response::success('Account deleted successfully.');
     }
+
+    public function showPicture(Request $request)
+    {
+        $user = $request->user();
+
+        abort_unless(Storage::disk('public')->exists($user->profile_picture_path), 404);
+
+        return Storage::disk('public')->download($user->profile_picture_path);
+    }
 }

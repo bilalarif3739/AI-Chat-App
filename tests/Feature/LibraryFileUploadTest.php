@@ -63,12 +63,12 @@ class LibraryFileUploadTest extends TestCase
     {
         $response = $this->post('/api/library/items', [
             'type' => 'file',
-            'title' => 'Test document',
             'file' => UploadedFile::fake()->create('document.pdf', 100, 'application/pdf'),
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.item.type', 'file');
+            ->assertJsonPath('data.item.type', 'file')
+            ->assertJsonPath('data.item.title', 'document');
 
         $filePath = $response->json('data.item.file_path');
         $this->assertIsString($filePath);
@@ -102,5 +102,13 @@ class LibraryFileUploadTest extends TestCase
         ])->assertUnprocessable();
 
         Storage::disk('local')->assertDirectoryEmpty('library');
+    }
+
+    public function test_file_library_item_requires_an_upload(): void
+    {
+        $this->post('/api/library/items', [
+            'type' => 'file',
+            'title' => 'Missing file',
+        ])->assertUnprocessable();
     }
 }

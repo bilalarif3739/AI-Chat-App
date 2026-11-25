@@ -9,4 +9,5 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/profile/picture', [ProfileController::class, 'updatePicture']);
     Route::delete('/profile/picture', [ProfileController::class, 'deletePicture']);
     Route::delete('/profile', [ProfileController::class, 'destroyAccount']);
+    Route::get('/profile-pic', [ProfileController::class, 'showPicture']);
 });

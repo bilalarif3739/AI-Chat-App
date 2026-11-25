@@ -32,13 +32,18 @@ class LibraryController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', 'string', 'max:32', Rule::in(['conversation', 'prompt', 'note', 'file', 'image'])],
-            'title' => ['required', 'string', 'max:255'],
+            'title' => [
+                Rule::requiredUnless(in_array($request->input('type'), ['file', 'image'], true)),
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'content' => ['nullable', 'string', 'max:50000'],
             'metadata' => ['nullable', 'array'],
             'project_id' => ['nullable', 'integer'],
             'source_conversation_id' => ['nullable', 'integer'],
             'file' => [
-                Rule::requiredIf($request->input('type') === 'image'),
+                Rule::requiredIf(in_array($request->input('type'), ['file', 'image'], true)),
                 'nullable',
                 'file',
                 'max:20480',
@@ -52,13 +57,18 @@ class LibraryController extends Controller
         unset($validated['file']);
 
         if ($request->hasFile('file')) {
-            $filePath = $request->file('file')->store("library/{$request->user()->id}", 'local');
+            $uploadedFile = $request->file('file');
+            $filePath = $uploadedFile->store("library/{$request->user()->id}", 'local');
 
             if (! is_string($filePath) || $filePath === '') {
                 return Response::error('Uploaded file could not be stored.', 500);
             }
 
             $validated['file_path'] = $filePath;
+
+            if (! filled($validated['title'] ?? null)) {
+                $validated['title'] = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+            }
         }
 
         $item = new LibraryItem($validated);

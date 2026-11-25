@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4e2eb72e-00a5-4db8-a633-5b74966d3f58",
     "name": "AI Chat App - Library and Projects",
-    "description": "Test the authenticated Library and Projects endpoints. Set base_url and auth_token before running. Run requests in order to populate project_id and library_item_id. For the file and image upload requests, select a local file in the form-data file field; the API returns its private storage path as file_path. The helper conversation request creates a conversation using the existing API and stores conversation_id for project association tests. Project color is intentionally omitted because it is currently disabled in the controller.",
+    "description": "Test the authenticated Library and Projects endpoints. Set base_url and auth_token before running. Run requests in order to populate project_id and library_item_id. File and image uploads accept multipart/form-data, require the file field, and accept an optional title. The API derives the title from the filename when omitted and returns the private storage path as file_path. The helper conversation request creates a conversation using the existing API and stores conversation_id for project association tests. Project color is intentionally omitted because it is currently disabled in the controller.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -423,11 +423,6 @@
                   "type": "text"
                 },
                 {
-                  "key": "title",
-                  "value": "Postman test file",
-                  "type": "text"
-                },
-                {
                   "key": "file",
                   "type": "file",
                   "src": ""
@@ -482,11 +477,6 @@
                 {
                   "key": "type",
                   "value": "image",
-                  "type": "text"
-                },
-                {
-                  "key": "title",
-                  "value": "Postman test image",
                   "type": "text"
                 },
                 {
